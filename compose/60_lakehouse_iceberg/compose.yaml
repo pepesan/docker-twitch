@@ -1,0 +1,19 @@
+services:
+  # Imagen con Spark y Iceberg. No es un servicio permanente: cada paso del
+  # laboratorio lanza un contenedor efímero con "docker compose run".
+  spark:
+    profiles: ["jobs"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: lakehouse-iceberg-spark:4.1.4
+    container_name: lakehouse_spark
+    user: root
+    working_dir: /app
+    environment:
+      RAW_DIR: /raw
+    volumes:
+      - ./volumes/warehouse:/warehouse
+      - ./volumes/raw:/raw
+      - ./scripts:/app/scripts:ro
+      - ./config/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro

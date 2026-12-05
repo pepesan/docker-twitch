@@ -1,0 +1,10 @@
+# Imagen de la plataforma de datos (validación de contratos y producto de consumo)
+FROM python:3.15.2-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt

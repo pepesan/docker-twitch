@@ -1,0 +1,73 @@
+services:
+  # Dominio VENTAS: su propia base de datos, con el producto dp_pedidos
+  ventas_postgres:
+    image: postgres:19.0
+    container_name: dm_ventas_postgres
+    environment:
+      POSTGRES_USER: ventas
+      POSTGRES_PASSWORD: ventas
+      POSTGRES_DB: ventas
+    ports:
+      - 5437:5432
+    volumes:
+      # PostgreSQL 18 y posteriores guardan los datos en un subdirectorio por versión
+      - ./volumes/ventas:/var/lib/postgresql
+      - ./config/ventas:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ventas -d ventas"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 10s
+
+  # Dominio LOGÍSTICA: su propia base de datos, con el producto dp_envios
+  logistica_mysql:
+    image: mysql:8.4.13
+    container_name: dm_logistica_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: logistica
+      MYSQL_USER: etl
+      MYSQL_PASSWORD: etl
+    ports:
+      - 3317:3306
+    volumes:
+      - ./volumes/logistica:/var/lib/mysql
+      - ./config/logistica:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 20s
+
+  # Plataforma de datos: valida contratos y construye el producto de consumo.
+  # Se ejecuta bajo demanda con el perfil "jobs".
+  plataforma:
+    profiles: ["jobs"]
+    build:
+      context: .
+      dockerfile: Dockerfile.plataforma
+    container_name: dm_plataforma
+    depends_on:
+      ventas_postgres:
+        condition: service_healthy
+      logistica_mysql:
+        condition: service_healthy
+    environment:
+      VENTAS_HOST: ventas_postgres
+      VENTAS_PORT: 5432
+      VENTAS_DB: ventas
+      VENTAS_USER: ventas
+      VENTAS_PASSWORD: ventas
+      LOGISTICA_HOST: logistica_mysql
+      LOGISTICA_PORT: 3306
+      LOGISTICA_DB: logistica
+      LOGISTICA_USER: etl
+      LOGISTICA_PASSWORD: etl
+      REFERENCIA: ${REFERENCIA:-}
+    volumes:
+      - ./scripts:/app/scripts:ro
+      - ./data-products:/app/data-products:ro
+      - ./volumes/salida:/salida
+    command: ["python", "/app/scripts/plataforma_datos.py", "todo"]

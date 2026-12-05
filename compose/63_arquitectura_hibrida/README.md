@@ -1,0 +1,126 @@
+# Arquitectura híbrida: lago, streaming y data warehouse
+
+Laboratorio de una arquitectura **híbrida**: un **lakehouse** (datos en ficheros abiertos sobre almacenamiento de objetos, con tablas Iceberg), un **flujo de eventos** (Kafka) y un **data warehouse** (PostgreSQL) que recibe la capa de servicio. Los datos llegan por lotes (CRM y tienda) y por eventos (pedidos web), se combinan en el lago y se exportan al DW para el análisis.
+
+Todo se ejecuta en **CPU**. Los datos son ficticios y deterministas: los resultados son siempre los mismos.
+
+---
+
+## Arquitectura
+
+```
+Lotes (CRM, tienda)                 Streaming (pedidos web)
+generar_batch.py ─► CSV             generar_eventos.py ─► Kafka (topic pedidos_web)
+        │                                                        │ kafka-console-consumer
+        ▼                                                        ▼
+  ┌─────────────────────── Lakehouse ───────────────────────────────────────────┐
+  │ Spark 4.1.4 + Iceberg 1.12.0  ──► catálogo Nessie (REST /iceberg)           │
+  │   bronze ─► silver ─► gold      tablas Iceberg en el bucket "lakehouse"     │
+  │                                 de Garage (S3 compatible)                   │
+  └─────────────────────────────────────────────┬───────────────────────────────┘
+                                                │ export CSV de gold
+                                                ▼
+                                   PostgreSQL 19: dw_ventas (dw.fact_ventas_diarias)
+```
+
+- **Bronze:** datos tal cual llegan. Los eventos web se cargan con MERGE por `event_id`, así que re-enviar un evento no lo duplica.
+- **Silver:** tipos correctos, clientes y pedidos de tienda y web unificados con su canal.
+- **Gold:** ventas diarias por fecha, región y canal.
+
+---
+
+## Servicios de Docker Compose
+
+| Servicio | Perfil | Función | Puertos publicados | Script de arranque |
+|---|---|---|---|---|
+| `garage` | Predeterminado | Almacenamiento S3 del lago (Garage v2.6.0) | `3920` (API S3) | `./01_launch.sh` |
+| `nessie` | Predeterminado | Catálogo Iceberg REST (Nessie 0.110.1) | `19120` | `./01_launch.sh` |
+| `kafka` | Predeterminado | Streaming en modo KRaft (Kafka 4.2.0) | `9092` | `./01_launch.sh` |
+| `dw_postgres` | Predeterminado | Data warehouse (PostgreSQL 19.0) | `5443` | `./01_launch.sh` |
+| `spark` | `jobs` | Spark 4.1.4 con Iceberg 1.12.0 y entorno Python (uv); se ejecuta bajo demanda | Ninguno | `./07_lakehouse_hibrido.sh` |
+
+---
+
+## Scripts del directorio raíz
+
+| Script | Función |
+|---|---|
+| `./00_init.sh` | Crea `volumes/` y genera la configuración de Garage con secretos aleatorios. Es idempotente. |
+| `./01_launch.sh` | Arranca todo, prepara Garage, genera datos, envía eventos, ejecuta el lakehouse y carga el DW. |
+| `./02_ps.sh` | Estado de los contenedores. |
+| `./03_logs.sh [servicio]` | Logs en vivo. |
+| `./04_generar_batch.sh` | Genera las fuentes por lotes (clientes y pedidos de tienda). |
+| `./05_productor_kafka.sh [inicio] [cantidad]` | Envía eventos web al topic `pedidos_web` (por defecto, 200 desde el índice 0). |
+| `./06_consumir_kafka.sh` | Vuelca el topic a `volumes/landing/eventos/pedidos_web.jsonl`. |
+| `./07_lakehouse_hibrido.sh` | Pipeline Spark: bronze, silver, gold y exportación a CSV. |
+| `./08_cargar_dw.sh` | Carga completa de gold en el DW dentro de una transacción. |
+| `./09_consultas.sh` | Consultas analíticas sobre el DW. |
+| `./10_simular_eventos_nuevos.sh [inicio]` | Llegan 50 eventos nuevos (por defecto desde el 250): el MERGE añade solo esos y se recalcula todo. |
+| `./11_historial_snapshots.sh` | Instantánea vigente de cada tabla del lago. |
+| `./20_destroy.sh` | Elimina contenedores, volúmenes y `volumes/` (datos del lago, Kafka y DW). |
+
+### Ficheros específicos del ejemplo (`scripts/` y `config/`)
+
+| Fichero | Función |
+|---|---|
+| `scripts/garage_setup.sh` | Layout de un nodo, clave de laboratorio y bucket `lakehouse`. |
+| `scripts/generar_batch.py` | Clientes (30) y pedidos de tienda (200) en CSV. |
+| `scripts/generar_eventos.py` | Eventos web en JSON Lines, uno por línea. |
+| `scripts/lakehouse_hibrido.py` | Pipeline bronze, silver y gold con Iceberg, MERGE y exportación. |
+| `scripts/cargar_dw.py` | Carga de gold en PostgreSQL (psycopg). |
+| `scripts/historial_snapshots.py` | Lectura de la instantánea vigente de cada tabla. |
+| `scripts/consultas_dw.sql` | Consultas analíticas sobre `dw.fact_ventas_diarias`. |
+| `config/garage/garage.toml.tpl` | Plantilla de configuración de Garage. |
+| `config/postgres/01_dw_schema.sql` | Esquema del DW. Se ejecuta en el primer arranque. |
+| `Dockerfile.spark` | Spark 4.1.4 con Iceberg 1.12.0 (runtime y bundle AWS, verificados por SHA-1) y uv. |
+| `requirements.txt` | Dependencias Python del entorno (`psycopg[binary]==3.3.9`), instaladas con uv. |
+
+---
+
+## Acceso desde el host
+
+| Uso | Dirección |
+|---|---|
+| Garage (API S3) | `http://localhost:3920`, bucket `lakehouse`, clave en `.env` (`GARAGE_KEY_ID`) |
+| Nessie (catálogo REST) | `http://localhost:19120/iceberg/v1/config?warehouse=lab` |
+| Kafka | `localhost:9092`, topic `pedidos_web` |
+| PostgreSQL (DW) | `localhost:5443`, base `dw_ventas`, usuario `dw`, contraseña `dw` |
+
+Desde la red de Compose los hosts son `garage:3900`, `nessie:19120`, `kafka:29092` y `dw_postgres:5432`.
+
+Las credenciales son las predeterminadas del laboratorio. Las credenciales de Garage (`GARAGE_KEY_ID` y `GARAGE_KEY_SECRET`) y el `rpc_secret` se generan en `00_init.sh` y quedan en `.env` y `volumes/`, que no se versionan.
+
+---
+
+## Puesta en marcha
+
+```bash
+./01_launch.sh                    # todo el flujo desde cero
+./09_consultas.sh                 # consultas sobre el DW
+./10_simular_eventos_nuevos.sh    # llegan 50 eventos web nuevos
+./11_historial_snapshots.sh       # instantánea vigente de las tablas
+./20_destroy.sh                   # limpieza completa
+```
+
+Resultado esperado tras `01_launch.sh`: 200 eventos en bronze, 400 pedidos en silver, 210 filas en gold y 400 pedidos en el DW (importe total 86.420,00). Tras `10_simular_eventos_nuevos.sh` (50 eventos nuevos, del 250 al 299): 250 eventos en bronze, 450 pedidos en silver y 450 pedidos en el DW (importe total 98.100,00). Las filas de gold siguen en 210 en esta ejecución.
+
+---
+
+## Conceptos que demuestra
+
+- **Lakehouse frente a DW:** los datos del lago están en ficheros abiertos (Parquet) con metadatos Iceberg; el DW guarda solo la capa de servicio.
+- **Catálogo:** Nessie expone las tablas por la API REST de Iceberg, así que Spark no conoce la ruta física de cada tabla.
+- **Lotes y streaming en el mismo lago:** bronze recibe ambas fuentes; silver las unifica con su canal.
+- **Carga incremental idempotente:** el MERGE por `event_id` añade solo los eventos nuevos, aunque se reenvíen.
+- **Exportación al DW:** la capa gold se carga completa dentro de una transacción; si falla, el DW queda como estaba.
+
+---
+
+## Problemas conocidos
+
+- **Java 21 y no Java 25:** la imagen oficial de Spark 4.1.4 solo soporta Java 17 y 21, y el runtime de Iceberg para Spark 4.2 o 4.3 no está publicado en Maven Central. Revisar cuando exista.
+- **Checksums de AWS:** Garage no acepta los checksums en trailer de los SDK recientes. Por eso Nessie y Spark usan `AWS_REQUEST_CHECKSUM_CALCULATION=when_required`.
+- **Historial de instantáneas:** con Nessie 0.110.1 el listado `.snapshots` muestra solo la instantánea vigente, aunque cada MERGE sí cambia los datos. No se ha verificado si es el comportamiento esperado de Nessie.
+- **Mensaje `TimeoutException` al volcar Kafka:** es la salida normal del consumidor cuando agota `--timeout-ms`. No indica error.
+- Si otro ejemplo usa los puertos `3920`, `19120`, `9092` o `5443`, cambia el mapeo de `compose.yaml` antes de arrancar.
+- La imagen de `20_destroy.sh` es la de Spark construida por `01_launch.sh`. Si no existe, hay que construirla antes.

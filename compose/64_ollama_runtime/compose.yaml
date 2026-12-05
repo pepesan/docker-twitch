@@ -1,0 +1,16 @@
+services:
+  # Runtime local de modelos de lenguaje. Los modelos se guardan fuera de /home
+  # (ver 00_init.sh): ./volumes/ollama es un enlace a la partición con más espacio.
+  ollama:
+    image: ollama/ollama:0.40.21
+    container_name: runtime_ollama
+    ports:
+      - 11434:11434
+    volumes:
+      - ./volumes/ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 60
+      start_period: 10s

@@ -1,0 +1,54 @@
+services:
+  # Fuente 1: dominio VENTAS en PostgreSQL
+  ventas_postgres:
+    image: postgres:19.0
+    container_name: fabric_ventas_postgres
+    environment:
+      POSTGRES_USER: ventas
+      POSTGRES_PASSWORD: ventas
+      POSTGRES_DB: ventas
+    ports:
+      - 5438:5432
+    volumes:
+      - ./volumes/ventas:/var/lib/postgresql
+      - ./config/ventas:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ventas -d ventas"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 10s
+
+  # Fuente 2: dominio LOGÍSTICA en MySQL
+  logistica_mysql:
+    image: mysql:8.4.13
+    container_name: fabric_logistica_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: logistica
+      MYSQL_USER: etl
+      MYSQL_PASSWORD: etl
+    ports:
+      - 3318:3306
+    volumes:
+      - ./volumes/logistica:/var/lib/mysql
+      - ./config/logistica:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 20s
+
+  # Capa de virtualización: un único punto SQL sobre todas las fuentes
+  trino:
+    image: trinodb/trino:484
+    container_name: fabric_trino
+    ports:
+      - 8088:8080
+    volumes:
+      - ./config/catalog:/etc/trino/catalog:ro
+      - ./scripts:/app/scripts:ro
+    depends_on:
+      - ventas_postgres
+      - logistica_mysql
