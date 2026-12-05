@@ -1,0 +1,8 @@
+- route:
+    id: saludo
+    from:
+      uri: platform-http:/hola
+      steps:
+        - setBody:
+            expression:
+              constant: Hola desde Apache Camel

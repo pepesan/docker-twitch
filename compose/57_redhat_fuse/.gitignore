@@ -1,0 +1,14 @@
+# Instalación y datos generados localmente desde la distribución de Red Hat
+/runtime/
+/distribution/
+/dist/
+/volumes/
+/.fuse-init.*/
+/.env
+
+# Archivos descargados de Red Hat (instalador y quickstarts)
+/fuse-karaf-*
+
+# Otros archivos de distribución desempaquetados localmente
+/apache-karaf-*/
+/fuse-*/

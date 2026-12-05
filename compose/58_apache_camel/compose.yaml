@@ -1,0 +1,13 @@
+name: laboratorio-apache-camel
+services:
+  camel:
+    image: apache/camel-jbang:4.22.0
+    working_dir: /home/ubuntu
+    command: ["run", "/routes/hola.yaml", "--console"]
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./routes:/routes:ro
+      - camel-cache:/home/ubuntu/.m2
+volumes:
+  camel-cache:

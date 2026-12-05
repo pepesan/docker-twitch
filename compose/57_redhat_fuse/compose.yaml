@@ -1,0 +1,13 @@
+name: laboratorio-redhat-fuse
+services:
+  fuse:
+    image: eclipse-temurin:11-jdk
+    working_dir: /opt/fuse
+    user: "${LOCAL_UID:?Ejecuta 00_init.sh}:${LOCAL_GID:?Ejecuta 00_init.sh}"
+    command: ["/opt/fuse/bin/fuse", "server"]
+    environment:
+      HOME: /opt/fuse
+    ports:
+      - "127.0.0.1:8181:8181"
+    volumes:
+      - ./runtime:/opt/fuse

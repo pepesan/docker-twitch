@@ -1,0 +1,5 @@
+# Cachés y datos generados localmente
+/volumes/
+/.env
+/target/
+/dist/

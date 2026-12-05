@@ -38,7 +38,7 @@ pipeline {
       steps {
         git url: 'https://gitlab.com/pepesan/spring-boot-30-demo-maven.git', branch: 'main'
         sh 'mvn -B clean package -DskipTests'
-        stash name: 'target-jar', include: 'target/*.jar'
+        stash name: 'target-jar', includes: 'target/*.jar'
       }
     }
 
