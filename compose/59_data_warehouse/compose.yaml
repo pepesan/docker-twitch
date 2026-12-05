@@ -1,0 +1,81 @@
+services:
+  # Sistema transaccional (OLTP) de origen: pedidos de una tienda ficticia.
+  oltp_mysql:
+    image: mysql:8.4.13
+    container_name: dw_oltp_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ventas
+      MYSQL_USER: ${MYSQL_USER:-etl}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-etl}
+    ports:
+      - 3316:3306
+    volumes:
+      - ./volumes/mysql:/var/lib/mysql
+      - ./config/mysql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 20s
+
+  # Almacén analítico (DW) con esquema en estrella.
+  dw_postgres:
+    image: postgres:19.0
+    container_name: dw_postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-dw}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dw}
+      POSTGRES_DB: dw_ventas
+    ports:
+      - 5436:5432
+    volumes:
+      # PostgreSQL 18 y posteriores guardan los datos en un subdirectorio por versión:
+      # se monta /var/lib/postgresql y no /var/lib/postgresql/data
+      - ./volumes/postgres:/var/lib/postgresql
+      - ./config/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d dw_ventas"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 10s
+
+  # Proceso ETL: extrae de MySQL, transforma y carga en PostgreSQL.
+  # Solo se ejecuta bajo demanda (perfil "etl") con 04_cargar_dw.sh
+  etl:
+    profiles: ["etl"]
+    build:
+      context: .
+      dockerfile: Dockerfile.etl
+    container_name: dw_etl
+    depends_on:
+      oltp_mysql:
+        condition: service_healthy
+      dw_postgres:
+        condition: service_healthy
+    environment:
+      MYSQL_HOST: oltp_mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: ventas
+      MYSQL_USER: ${MYSQL_USER:-etl}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-etl}
+      PG_HOST: dw_postgres
+      PG_PORT: 5432
+      PG_DATABASE: dw_ventas
+      PG_USER: ${POSTGRES_USER:-dw}
+      PG_PASSWORD: ${POSTGRES_PASSWORD:-dw}
+    volumes:
+      - ./scripts:/app/scripts:ro
+    command: ["python", "/app/scripts/etl_dw.py"]
+
+  # Interfaz web para explorar ambas bases de datos
+  adminer:
+    image: adminer:6.3.1
+    container_name: dw_adminer
+    ports:
+      - 8086:8080
+    depends_on:
+      - oltp_mysql
+      - dw_postgres

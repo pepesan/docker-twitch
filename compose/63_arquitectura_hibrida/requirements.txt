@@ -1,0 +1,2 @@
+# Dependencias del entorno Python de los scripts (se instalan con uv)
+psycopg[binary]==3.3.9

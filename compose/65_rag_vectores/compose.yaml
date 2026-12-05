@@ -1,0 +1,71 @@
+services:
+  # Runtime de embeddings y de generación (mismo almacenamiento de modelos que el ejemplo 64)
+  ollama:
+    image: ollama/ollama:0.40.21
+    container_name: rag_ollama
+    ports:
+      - 11435:11434
+    volumes:
+      - ./volumes/ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 60
+      start_period: 10s
+
+  # Backend 1: pgvector sobre PostgreSQL
+  pgvector:
+    image: pgvector/pgvector:0.8.7-pg19-trixie
+    container_name: rag_pgvector
+    environment:
+      POSTGRES_USER: rag
+      POSTGRES_PASSWORD: rag
+      POSTGRES_DB: rag
+    ports:
+      - 5439:5432
+    volumes:
+      - ./volumes/pgvector:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rag -d rag"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 10s
+
+  # Backend 2: base de datos vectorial dedicada
+  qdrant:
+    image: qdrant/qdrant:v1.20.3
+    container_name: rag_qdrant
+    ports:
+      - 6333:6333
+    volumes:
+      - ./volumes/qdrant:/qdrant/storage
+
+  # Ingesta y consulta RAG (bajo demanda, perfil "jobs")
+  rag:
+    profiles: ["jobs"]
+    build:
+      context: .
+      dockerfile: Dockerfile.rag
+    container_name: rag_cliente
+    depends_on:
+      ollama:
+        condition: service_healthy
+      pgvector:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+    environment:
+      OLLAMA_URL: http://ollama:11434
+      QDRANT_URL: http://qdrant:6333
+      PG_HOST: pgvector
+      PG_PORT: 5432
+      PG_DB: rag
+      PG_USER: rag
+      PG_PASSWORD: rag
+      EMBED_MODEL: nomic-embed-text
+      GEN_MODEL: llama3.2:1b
+    volumes:
+      - ./scripts:/app/scripts:ro
+      - ./volumes/documentos:/app/documentos
