@@ -1,7 +1,4 @@
 #!/bin/bash
-mc ls garage
-
-
-
-
-
+set -e
+cd "$(dirname "$0")"
+./aws.sh s3 ls

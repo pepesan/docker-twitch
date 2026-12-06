@@ -1,6 +1,6 @@
 # Almacenamiento S3 compatible con Garage
 
-Laboratorio de un almacenamiento de objetos compatible con la API de S3, con **Garage** (`dxflrs/garage:v2.2.0`) como servidor y el cliente `mc` (MinIO Client) para operar sobre él. Sirve para practicar buckets, claves de acceso y objetos sin depender de AWS.
+Laboratorio de un almacenamiento de objetos compatible con la API de S3, con **Garage** (`dxflrs/garage:v2.2.0`) como servidor y la AWS CLI (imagen oficial `amazon/aws-cli:2.43.3`, ejecutada con Docker) para operar sobre él. El host solo necesita Docker. Sirve para practicar buckets, claves de acceso y objetos sin depender de AWS.
 
 ---
 
@@ -14,7 +14,7 @@ Laboratorio de un almacenamiento de objetos compatible con la API de S3, con **G
 
 ## Configuración y secretos
 
-`./00_init.sh` genera `volumes/garage/garage.toml` a partir de `config/garage.toml.tpl` y sustituye `__RPC_SECRET__` por un valor aleatorio de 32 bytes (`openssl rand -hex 32`). Cada máquina tiene su propio secreto:
+`./00_init.sh` genera `volumes/garage/garage.toml` a partir de `config/garage.toml.tpl` y sustituye `__RPC_SECRET__` por un valor aleatorio de 32 bytes (generado con `od` dentro de un contenedor `alpine:3.21`). Cada máquina tiene su propio secreto:
 
 - El secreto no está en el repositorio. `config/garage.toml.tpl` solo contiene el marcador.
 - `volumes/` está en `.gitignore`. Si el fichero ya existe, `00_init.sh` lo conserva y no cambia el secreto.
@@ -37,9 +37,9 @@ Para ver el secreto generado: `grep rpc_secret volumes/garage/garage.toml`.
 | `./06_create_key.sh` | Crea la clave `practica` y guarda KEY ID y Secret KEY en `volumes/garage/practica.env` (permisos 600). No los imprime en el repositorio. Si el fichero ya existe, no crea otra clave. |
 | `./07_create_bucket.sh` | Crea el bucket `data-lake` y da permisos a la clave `practica`. |
 | `./08_check_bucket.sh` | Comprueba el bucket. |
-| `./09_install_minio_cli.sh` | Instala el cliente `mc`. |
-| `./10_configure_minio_cli_alias.sh` | Configura el alias `garage` de `mc` con las credenciales de `volumes/garage/practica.env`. |
-| `./11_show_minio_buckets.sh` a `./19_delete_bucket.sh` | Operaciones sobre buckets y objetos: listar, subir, mover, borrar. |
+| `./aws.sh` | Ejecuta la AWS CLI en Docker, en la red del contenedor `garage`, con las credenciales de `volumes/garage/practica.env`. Ejemplo: `./aws.sh s3 ls`. |
+| `./10_verificar_s3.sh` | Comprueba que la clave `practica` accede a Garage por S3. |
+| `./11_show_minio_buckets.sh` a `./19_delete_bucket.sh` | Operaciones sobre buckets y objetos (`aws s3 ls`, `cp`, `mv`, `rm`, `rb`), usando `aws.sh`. |
 | `./20_destroy.sh` | Para el stack y borra `data/` y `volumes/`. |
 
 ### Ficheros específicos del ejemplo
@@ -55,14 +55,14 @@ Para ver el secreto generado: `grep rpc_secret volumes/garage/garage.toml`.
 
 | Servicio | Dirección |
 |---|---|
-| API S3 | `http://localhost:3900` (región `garage`) |
+| API S3 | `http://localhost:3900` (región `garage`). Desde el host se usa `./aws.sh`, que ejecuta la CLI en Docker |
 
-Desde la red de Compose, el host del servicio es `garage`. Las credenciales de acceso las crea `06_create_key.sh` en `volumes/garage/practica.env`, en el momento de la ejecución. No están en el repositorio. Para usarlas fuera de los scripts: `set -a; . volumes/garage/practica.env; set +a`.
+Desde la red de Compose, el host del servicio es `garage`. Las credenciales de acceso las crea `06_create_key.sh` en `volumes/garage/practica.env`, en el momento de la ejecución. No están en el repositorio. Para usarlas fuera de los scripts, `./aws.sh` las lee de `volumes/garage/practica.env` y no hace falta copiarlas.
 
 ---
 
 ## Problemas conocidos
 
-- Garage está en la versión `v2.2.0`. Hay versiones más recientes (el ejemplo `63` usa v2.6.0); conviene actualizar la imagen y revisar los comandos de los scripts 04 a 19 antes de hacerlo.
+- Garage está en la versión `v2.2.0`. Hay versiones más recientes (el ejemplo `63` usa v2.6.0); conviene actualizar la imagen y revisar los comandos de los scripts 04 a 19 antes de hacerlo. Las versiones posteriores de la AWS CLI pueden cambiar las opciones de checksums que usa `aws.sh`.
 - `./06_create_key.sh` depende de que la salida de `garage key create` incluya las líneas `Key ID:` y `Secret key:`. Si cambia el formato de la CLI, el script lo indica y no guarda nada.
 - Si otro ejemplo usa los puertos `3900`, `3901` o `3902`, cambia el mapeo de `compose.yaml`.

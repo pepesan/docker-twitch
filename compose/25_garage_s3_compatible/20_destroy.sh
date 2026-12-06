@@ -1,6 +1,7 @@
 #!/bin/bash
 
+cd "$(dirname "$0")"
 docker compose down
 
-sudo rm -rf data
-rm -rf volumes
+docker run --rm -v "$PWD:/work" -w /work alpine:3.21 rm -rf data
+docker run --rm -v "$PWD:/work" -w /work alpine:3.21 rm -rf volumes

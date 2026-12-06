@@ -62,29 +62,20 @@ reales NO están en git, ver `.gitignore`), y los imprime por pantalla:
   vuelve a ejecutar `00_init.sh` (regenera también las demás, a menos que
   las borres selectivamente).
 
-## Probar con `mc` (cliente MinIO, compatible con cualquier S3)
+## Probar con la AWS CLI (en Docker)
+
+`./aws.sh` ejecuta la AWS CLI (imagen oficial `amazon/aws-cli:2.43.3`) dentro de
+la red de HAProxy. Lee las credenciales de `s3-config/s3.json` sin mostrarlas,
+así que el host solo necesita Docker:
 
 ```bash
-ACCESS_KEY=$(python3 -c "import json;print(json.load(open('s3-config/s3.json'))['identities'][0]['credentials'][0]['accessKey'])")
-SECRET_KEY=$(python3 -c "import json;print(json.load(open('s3-config/s3.json'))['identities'][0]['credentials'][0]['secretKey'])")
-
-# contra HAProxy (balanceando filer1/filer2), red interna docker:
-docker run --rm --network 43_seaweedfs_cluster_seaweedfs \
-  -e MC_HOST_sw="http://${ACCESS_KEY}:${SECRET_KEY}@haproxy:8333" \
-  quay.io/minio/mc mb sw/prueba
-
-docker run --rm --network 43_seaweedfs_cluster_seaweedfs \
-  -v "$(pwd)/compose.yaml:/tmp/f.txt" \
-  -e MC_HOST_sw="http://${ACCESS_KEY}:${SECRET_KEY}@haproxy:8333" \
-  quay.io/minio/mc cp /tmp/f.txt sw/prueba/
-
-docker run --rm --network 43_seaweedfs_cluster_seaweedfs \
-  -e MC_HOST_sw="http://${ACCESS_KEY}:${SECRET_KEY}@haproxy:8333" \
-  quay.io/minio/mc ls sw/prueba
+./aws.sh s3 mb s3://lago
+./aws.sh s3 cp ficheros/ventas_dia_01.csv s3://lago/raw/ventas/year=2026/ventas.csv
+./aws.sh s3 ls s3://lago/ --recursive
 ```
 
 Desde el host, el endpoint S3 es `http://localhost:8333` con las mismas
-credenciales — válido también para `boto3`.
+credenciales, válido para cualquier cliente S3 (AWS CLI, boto3, rclone).
 
 Verificado de extremo a extremo (arranque de los 9 contenedores, creación
 de bucket, subida, listado a través de HAProxy, y comprobación de que la
