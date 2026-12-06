@@ -7,7 +7,10 @@ Si falta alguna, o si el modelo se niega a escribir, se vuelve a generar (hasta 
 Un documento que no supera la comprobación no se guarda. Lo que sí se comprueba es que las cifras
 aparecen; que el texto no contradiga los hechos es responsabilidad de quien revisa.
 
-Uso: generar_sinteticos.py   (variables: OLLAMA_URL, GEN_MODEL, SINTETICOS_DIR, ESPECS)
+Si el fichero de un documento ya existe, no se vuelve a generar (así las reingestas son estables).
+Para regenerarlos todos: REGENERAR=1.
+
+Uso: generar_sinteticos.py   (variables: OLLAMA_URL, GEN_MODEL, SINTETICOS_DIR, ESPECS, REGENERAR)
 """
 
 import json
@@ -20,6 +23,7 @@ GEN_MODEL = os.environ.get("GEN_MODEL", "llama3.2:1b")
 SALIDA = os.environ.get("SINTETICOS_DIR", "/app/sinteticos")
 ESPECS = os.environ.get("ESPECS", "/app/config/sinteticos/especificaciones.json")
 REINTENTOS = 4
+REGENERAR = os.environ.get("REGENERAR", "") == "1"
 
 
 def generar(prompt):
@@ -58,6 +62,10 @@ def main():
     for espec in especs:
         requeridas = set().union(*(cifras(h) for h in espec["hechos"]))
         ruta = os.path.join(SALIDA, f"sintetico_{espec['id']}.md")
+        if os.path.exists(ruta) and not REGENERAR:
+            print(f"[existe] {ruta}: se conserva (REGENERAR=1 para volver a generarlo)")
+            correctos += 1
+            continue
         for intento in range(1 + REINTENTOS):
             texto = generar(prompt_para(espec))
             if valido(texto, requeridas):

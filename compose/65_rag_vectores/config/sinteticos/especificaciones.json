@@ -3,16 +3,16 @@
     "id": "devoluciones_libros",
     "tema": "Devoluciones de libros",
     "hechos": [
-      "Los libros se pueden devolver en un plazo de 14 días desde la entrega.",
-      "El libro debe estar sin marcas ni subrayados.",
-      "El reembolso se hace en la cuenta del cliente en 5 días laborables."
+      "Un libro con páginas que faltan o encuadernación defectuosa se sustituye sin coste.",
+      "Las incidencias de impresión se resuelven en 5 días laborables.",
+      "La sustitución del libro se envía a la dirección de entrega original."
     ]
   },
   {
     "id": "devoluciones_cosmeticos",
-    "tema": "Devoluciones de cosméticos",
+    "tema": "Cosméticos dañados en el envío",
     "hechos": [
-      "Los cosméticos abiertos no se admiten a devolución, salvo defecto de fabricación.",
+      "Los cosméticos abiertos no se cambian por otro producto, salvo defecto de fabricación.",
       "Si el producto llega dañado, el cliente tiene 72 horas para avisar con una foto.",
       "La sustitución del producto dañado se envía sin coste."
     ]
