@@ -1,6 +1,6 @@
 services:
   master1:
-    image: chrislusf/seaweedfs
+    image: chrislusf/seaweedfs:4.56
     container_name: seaweedfs-master1
     restart: unless-stopped
     ports:
@@ -16,7 +16,7 @@ services:
       - seaweedfs
 
   master2:
-    image: chrislusf/seaweedfs
+    image: chrislusf/seaweedfs:4.56
     container_name: seaweedfs-master2
     restart: unless-stopped
     ports:
@@ -32,7 +32,7 @@ services:
       - seaweedfs
 
   master3:
-    image: chrislusf/seaweedfs
+    image: chrislusf/seaweedfs:4.56
     container_name: seaweedfs-master3
     restart: unless-stopped
     ports:
@@ -48,7 +48,7 @@ services:
       - seaweedfs
 
   volume1:
-    image: chrislusf/seaweedfs
+    image: chrislusf/seaweedfs:4.56
     container_name: seaweedfs-volume1
     restart: unless-stopped
     ports:
@@ -67,7 +67,7 @@ services:
       - seaweedfs
 
   volume2:
-    image: chrislusf/seaweedfs
+    image: chrislusf/seaweedfs:4.56
     container_name: seaweedfs-volume2
     restart: unless-stopped
     ports:
@@ -86,7 +86,7 @@ services:
       - seaweedfs
 
   volume3:
-    image: chrislusf/seaweedfs
+    image: chrislusf/seaweedfs:4.56
     container_name: seaweedfs-volume3
     restart: unless-stopped
     ports:
@@ -123,7 +123,7 @@ services:
       retries: 10
 
   filer1:
-    image: chrislusf/seaweedfs
+    image: chrislusf/seaweedfs:4.56
     container_name: seaweedfs-filer1
     restart: unless-stopped
     ports:
@@ -149,7 +149,7 @@ services:
       - seaweedfs
 
   filer2:
-    image: chrislusf/seaweedfs
+    image: chrislusf/seaweedfs:4.56
     container_name: seaweedfs-filer2
     restart: unless-stopped
     ports:
