@@ -49,7 +49,7 @@ Los modelos se guardan fuera de `/home`, en la carpeta que indica `MODELS_ROOT` 
 | `./01_launch.sh` | Arranca Ollama, PostgreSQL y Qdrant, descarga `nomic-embed-text`, hace la ingesta y lanza las preguntas de demostración. |
 | `./02_ps.sh` | Estado de los contenedores. |
 | `./03_logs.sh [servicio]` | Logs en vivo. Sin argumentos muestra todos los servicios. |
-| `./04_ingesta.sh [pgvector\|qdrant\|ambos]` | Genera los documentos sintéticos con el modelo local, trocea los reales (`volumes/documentos`) y los sintéticos (`volumes/sinteticos`), calcula los vectores y los guarda. Es idempotente: recrea los vectores. Tarda más que antes porque antes genera los sintéticos. |
+| `./04_ingesta.sh [pgvector\|qdrant\|ambos]` | Genera los documentos sintéticos con el modelo local, trocea los reales (`volumes/documentos`) y los sintéticos (`volumes/sinteticos`), calcula los vectores y los guarda. Solo genera los sintéticos que faltan (los existentes se conservan; `REGENERAR=1` los vuelve a generar todos). Los vectores se recrean en cada ingesta. |
 | `./05_consultas.sh` | Hace las tres preguntas de demostración contra pgvector y contra Qdrant. |
 | `./06_simular_actualizacion.sh` | Cambia la política de devoluciones de 30 a 45 días, reingesta y repite la pregunta para ver cómo cambia la respuesta sin reentrenar nada. |
 | `./20_destroy.sh` | Para y elimina contenedores y bases vectoriales, y borra la copia de documentos y los sintéticos generados. Conserva los modelos. |
@@ -82,6 +82,7 @@ Los sintéticos se guardan en `volumes/sinteticos` y `rag.py` los trocea y los i
 
 - En `envios_express` el modelo añadió frases que no estaban en los hechos («se entregará en el mismo día»), y en `fidelidad_nivel_plata` reformuló mal los requisitos.
 - Una frase como «un documento de identidad» en los hechos hacía que el modelo se negara a escribir la ficha de recogida. Se cambió por «acreditar la identidad».
+- El tema «Devoluciones de cosméticos» hacía que la pregunta de devoluciones recuperara ese documento en lugar de la política real, y la respuesta citaba el plazo de 72 horas. Se cambió el tema por «Cosméticos dañados en el envío» y los hechos de devoluciones de libros para que no hablen del plazo de devolución. Un tema de sintético no debe repetir el concepto de la pregunta de demostración.
 
 Por eso los documentos sintéticos son material para practicar la ingesta y la recuperación, no una fuente de datos fiables. Si se quiere usar un corpus sintético para evaluar un RAG, hay que revisarlo a mano antes.
 
@@ -130,4 +131,4 @@ Las credenciales son las predeterminadas del laboratorio y están fijas en `comp
 - La primera ejecución descarga `nomic-embed-text`. Se guarda en la carpeta de modelos y no se vuelve a descargar.
 - Si el disco externo de `MODELS_ROOT` no está montado, `00_init.sh` se detiene con un mensaje claro.
 - La generación de sintéticos usa `llama3.2:1b` en CPU y tarda varios minutos. Si una ficha no supera la comprobación de cifras, se reintenta; si ninguno de los intentos la supera, el documento no se guarda y el script lo indica con `[fallo]`.
-- Las respuestas de `05_consultas.sh` pueden citar un documento que no es el más adecuado (por ejemplo, responder a la pregunta de devoluciones con la ficha de cosméticos). Es una limitación del modelo pequeño y de la recuperación, y las fuentes muestran de dónde sale cada respuesta.
+- Las respuestas de `05_consultas.sh` pueden citar un documento que no es el más adecuado. Con el corpus sintético, la recuperación se puede desviar hacia un documento con un tema parecido a la pregunta (ver el caso de cosméticos en «Documentos sintéticos»). Las fuentes muestran de dónde sale cada respuesta.
