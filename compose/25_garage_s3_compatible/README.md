@@ -32,13 +32,13 @@ Para ver el secreto generado: `grep rpc_secret volumes/garage/garage.toml`.
 | `./01_launch.sh` | Ejecuta `00_init.sh` y arranca Garage. |
 | `./02_ps.sh` | Estado de los contenedores. |
 | `./03_logs.sh` | Logs en vivo. |
-| `./04_status.sh` | Estado del nodo. Anota el ID del nodo para el paso siguiente. |
-| `./05_create_node.sh` | Asigna capacidad al nodo y aplica el layout (`layout apply --version 1`). |
-| `./06_create_key.sh` | Crea la clave `practica`. Anota el KEY ID y el Secret KEY que muestra. |
+| `./04_status.sh` | Estado del nodo. |
+| `./05_create_node.sh` | Lee el ID del nodo de `garage status`, le asigna 1 GB de capacidad y aplica el layout (`layout apply --version 1`). Se ejecuta una vez. |
+| `./06_create_key.sh` | Crea la clave `practica` y guarda KEY ID y Secret KEY en `volumes/garage/practica.env` (permisos 600). No los imprime en el repositorio. Si el fichero ya existe, no crea otra clave. |
 | `./07_create_bucket.sh` | Crea el bucket `data-lake` y da permisos a la clave `practica`. |
 | `./08_check_bucket.sh` | Comprueba el bucket. |
 | `./09_install_minio_cli.sh` | Instala el cliente `mc`. |
-| `./10_configure_minio_cli_alias.sh` | Configura el alias `garage` de `mc`. |
+| `./10_configure_minio_cli_alias.sh` | Configura el alias `garage` de `mc` con las credenciales de `volumes/garage/practica.env`. |
 | `./11_show_minio_buckets.sh` a `./19_delete_bucket.sh` | Operaciones sobre buckets y objetos: listar, subir, mover, borrar. |
 | `./20_destroy.sh` | Para el stack y borra `data/` y `volumes/`. |
 
@@ -57,11 +57,12 @@ Para ver el secreto generado: `grep rpc_secret volumes/garage/garage.toml`.
 |---|---|
 | API S3 | `http://localhost:3900` (región `garage`) |
 
-Desde la red de Compose, el host del servicio es `garage`. Las credenciales de acceso las crea `06_create_key.sh`; no están fijas en el repositorio.
+Desde la red de Compose, el host del servicio es `garage`. Las credenciales de acceso las crea `06_create_key.sh` en `volumes/garage/practica.env`, en el momento de la ejecución. No están en el repositorio. Para usarlas fuera de los scripts: `set -a; . volumes/garage/practica.env; set +a`.
 
 ---
 
 ## Problemas conocidos
 
-- Los scripts `05_create_node.sh` y `10_configure_minio_cli_alias.sh` tienen fijados el ID del nodo y las claves de la ejecución de referencia. Hay que sustituirlos por los valores que muestran `04_status.sh` y `06_create_key.sh`.
+- Garage está en la versión `v2.2.0`. Hay versiones más recientes (el ejemplo `63` usa v2.6.0); conviene actualizar la imagen y revisar los comandos de los scripts 04 a 19 antes de hacerlo.
+- `./06_create_key.sh` depende de que la salida de `garage key create` incluya las líneas `Key ID:` y `Secret key:`. Si cambia el formato de la CLI, el script lo indica y no guarda nada.
 - Si otro ejemplo usa los puertos `3900`, `3901` o `3902`, cambia el mapeo de `compose.yaml`.
