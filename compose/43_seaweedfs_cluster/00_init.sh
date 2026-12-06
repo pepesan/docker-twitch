@@ -18,12 +18,15 @@ if [ -f .env ]; then
     exit 0
 fi
 
-postgres_password=$(openssl rand -hex 16)
-s3_access_key=$(openssl rand -hex 10)
-s3_secret_key=$(openssl rand -hex 20)
-filer_ui_password=$(openssl rand -base64 12 | tr -d '=+/')
-filer_ui_hash=$(openssl passwd -6 "${filer_ui_password}")
-stats_password=$(openssl rand -base64 12 | tr -d '=+/')
+# openssl se ejecuta en un contenedor alpine (herramienta de Docker, no del host)
+ossl() { docker run --rm alpine:3.21 sh -c "apk add -q --no-cache openssl >/dev/null && openssl $*"; }
+
+postgres_password=$(ossl rand -hex 16)
+s3_access_key=$(ossl rand -hex 10)
+s3_secret_key=$(ossl rand -hex 20)
+filer_ui_password=$(ossl rand -base64 12 | tr -d '=+/')
+filer_ui_hash=$(docker run --rm alpine:3.21 sh -c "apk add -q --no-cache openssl >/dev/null && openssl passwd -6 '${filer_ui_password}'")
+stats_password=$(ossl rand -base64 12 | tr -d '=+/')
 
 echo "POSTGRES_PASSWORD=${postgres_password}" > .env
 
