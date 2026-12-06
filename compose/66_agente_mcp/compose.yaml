@@ -1,0 +1,61 @@
+# Agente con herramientas: un modelo local (Ollama, CPU) consulta el DW a través de un servidor MCP
+# de solo lectura. El agente arranca el servidor MCP como proceso hijo por stdio.
+services:
+  # Runtime de modelos. Los modelos se guardan fuera de /home (ver 00_init.sh).
+  ollama:
+    image: ollama/ollama:0.40.21
+    container_name: agente_ollama
+    ports:
+      - "11436:11434"
+    volumes:
+      - ./volumes/ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 60
+      start_period: 10s
+
+  # Data warehouse de ejemplo. El servidor MCP entra con un rol de solo lectura.
+  dw_postgres:
+    image: postgres:19.0
+    container_name: agente_dw
+    ports:
+      - "5444:5432"
+    environment:
+      POSTGRES_DB: dw_ventas
+      POSTGRES_USER: dw
+      POSTGRES_PASSWORD: dw
+    volumes:
+      - ./volumes/postgres:/var/lib/postgresql
+      - ./config/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dw -d dw_ventas"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Agente y servidor MCP (perfil jobs: se ejecuta bajo demanda)
+  agente:
+    profiles: ["jobs"]
+    build:
+      context: .
+      dockerfile: Dockerfile.agente
+    image: agente-mcp-dw:0.1
+    container_name: agente_cliente
+    env_file:
+      - ./config/modelo.env
+    environment:
+      OLLAMA_URL: http://ollama:11434
+      PG_HOST: dw_postgres
+      PG_PORT: "5432"
+      PG_DB: dw_ventas
+      PG_USER: lectura
+      PG_PASSWORD: lectura
+    volumes:
+      - ./scripts:/app/scripts:ro
+    depends_on:
+      ollama:
+        condition: service_healthy
+      dw_postgres:
+        condition: service_healthy
