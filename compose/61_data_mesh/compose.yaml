@@ -1,39 +1,39 @@
 services:
-  # Dominio VENTAS: su propia base de datos, con el producto dp_pedidos
-  ventas_postgres:
+  # Dominio TRIBUTOS: su propia base de datos, con el producto dp_liquidaciones
+  tributos_postgres:
     image: postgres:19.0
-    container_name: dm_ventas_postgres
+    container_name: dm_tributos_postgres
     environment:
-      POSTGRES_USER: ventas
-      POSTGRES_PASSWORD: ventas
-      POSTGRES_DB: ventas
+      POSTGRES_USER: tributos
+      POSTGRES_PASSWORD: tributos
+      POSTGRES_DB: tributos
     ports:
       - 5437:5432
     volumes:
       # PostgreSQL 18 y posteriores guardan los datos en un subdirectorio por versión
-      - ./volumes/ventas:/var/lib/postgresql
-      - ./config/ventas:/docker-entrypoint-initdb.d:ro
+      - ./volumes/tributos:/var/lib/postgresql
+      - ./config/tributos:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ventas -d ventas"]
+      test: ["CMD-SHELL", "pg_isready -U tributos -d tributos"]
       interval: 5s
       timeout: 5s
       retries: 40
       start_period: 10s
 
-  # Dominio LOGÍSTICA: su propia base de datos, con el producto dp_envios
-  logistica_mysql:
+  # Dominio URBANISMO: su propia base de datos, con el producto dp_expedientes
+  urbanismo_mysql:
     image: mysql:8.4.13
-    container_name: dm_logistica_mysql
+    container_name: dm_urbanismo_mysql
     environment:
       MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: logistica
+      MYSQL_DATABASE: urbanismo
       MYSQL_USER: etl
       MYSQL_PASSWORD: etl
     ports:
       - 3317:3306
     volumes:
-      - ./volumes/logistica:/var/lib/mysql
-      - ./config/logistica:/docker-entrypoint-initdb.d:ro
+      - ./volumes/urbanismo:/var/lib/mysql
+      - ./config/urbanismo:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 5s
@@ -50,21 +50,21 @@ services:
       dockerfile: Dockerfile.plataforma
     container_name: dm_plataforma
     depends_on:
-      ventas_postgres:
+      tributos_postgres:
         condition: service_healthy
-      logistica_mysql:
+      urbanismo_mysql:
         condition: service_healthy
     environment:
-      VENTAS_HOST: ventas_postgres
-      VENTAS_PORT: 5432
-      VENTAS_DB: ventas
-      VENTAS_USER: ventas
-      VENTAS_PASSWORD: ventas
-      LOGISTICA_HOST: logistica_mysql
-      LOGISTICA_PORT: 3306
-      LOGISTICA_DB: logistica
-      LOGISTICA_USER: etl
-      LOGISTICA_PASSWORD: etl
+      TRIBUTOS_HOST: tributos_postgres
+      TRIBUTOS_PORT: 5432
+      TRIBUTOS_DB: tributos
+      TRIBUTOS_USER: tributos
+      TRIBUTOS_PASSWORD: tributos
+      URBANISMO_HOST: urbanismo_mysql
+      URBANISMO_PORT: 3306
+      URBANISMO_DB: urbanismo
+      URBANISMO_USER: etl
+      URBANISMO_PASSWORD: etl
       REFERENCIA: ${REFERENCIA:-}
     volumes:
       - ./scripts:/app/scripts:ro

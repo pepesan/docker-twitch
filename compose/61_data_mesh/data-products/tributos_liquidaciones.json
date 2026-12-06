@@ -1,0 +1,11 @@
+{
+  "nombre": "dp_liquidaciones",
+  "dominio": "tributos",
+  "propietario": "equipo-tributos",
+  "descripcion": "Liquidaciones tributarias con el distrito del contribuyente. Una fila por liquidación.",
+  "motor": "postgres",
+  "vista": "dp_liquidaciones",
+  "esquema": ["liquidacion_id", "contribuyente_id", "distrito", "fecha", "importe"],
+  "columna_frescura": "fecha",
+  "sla_frescura_dias": 400
+}

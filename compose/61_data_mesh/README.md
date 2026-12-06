@@ -1,6 +1,6 @@
 # Data Mesh: dominios con sus propios datos y productos de datos
 
-Laboratorio de la arquitectura **data mesh**. Hay dos dominios de negocio, cada uno con su propia base de datos y su propio equipo, que publican **productos de datos** con un contrato. Una plataforma común valida esos contratos y consume los productos para construir un producto nuevo: el tiempo medio de entrega por región.
+Laboratorio de la arquitectura **data mesh** en un ayuntamiento ficticio. Hay dos dominios, cada uno con su propia base de datos y su propio equipo: **tributos** (liquidaciones de los contribuyentes) y **urbanismo** (expedientes de licencias). Cada uno publica **productos de datos** con un contrato. Una plataforma común valida esos contratos y consume los productos para construir uno nuevo: el tiempo medio de resolución de licencias por distrito.
 
 Los datos son ficticios y deterministas.
 
@@ -10,9 +10,9 @@ Los datos son ficticios y deterministas.
 
 ```
 ┌─────────────────────────────┐         ┌─────────────────────────────┐
-│ Dominio VENTAS (PostgreSQL) │         │ Dominio LOGÍSTICA (MySQL)   │
-│ clientes, pedidos           │         │ envios                      │
-│ ► dp_pedidos (producto)     │         │ ► dp_envios (producto)      │
+│ Dominio TRIBUTOS (PostgreSQL) │         │ Dominio URBANISMO (MySQL)   │
+│ contribuyentes, liquidaciones│        │ expedientes                 │
+│ ► dp_liquidaciones (producto)│        │ ► dp_expedientes (producto) │
 └──────────────┬──────────────┘         └──────────────┬──────────────┘
                │  contrato data-products/*.json        │
                └───────────────┬───────────────────────┘
@@ -24,7 +24,7 @@ Los datos son ficticios y deterministas.
                  │ 3. cruza los dos productos    │
                  └───────────────┬───────────────┘
                                  ▼
-          volumes/salida/catalogo.md · entrega_por_region.csv
+          volumes/salida/catalogo.md · resolucion_por_distrito.csv
 ```
 
 Cada dominio es dueño de sus datos y los expone solo a través de su producto (una vista). La plataforma no toca las tablas internas.
@@ -35,8 +35,8 @@ Cada dominio es dueño de sus datos y los expone solo a través de su producto (
 
 | Servicio | Perfil | Función | Puertos publicados | Script de arranque |
 |---|---|---|---|---|
-| `ventas_postgres` | Predeterminado | Dominio ventas (`ventas`) | `5437` | `./01_launch.sh` |
-| `logistica_mysql` | Predeterminado | Dominio logística (`logistica`) | `3317` | `./01_launch.sh` |
+| `tributos_postgres` | Predeterminado | Dominio tributos (`tributos`) | `5437` | `./01_launch.sh` |
+| `urbanismo_mysql` | Predeterminado | Dominio urbanismo (`urbanismo`) | `3317` | `./01_launch.sh` |
 | `plataforma` | `jobs` | Validación de contratos y producto de consumo, bajo demanda | Ninguno | `./04_validar_contratos.sh`, `./05_consultas.sh` |
 
 ---
@@ -51,19 +51,19 @@ Cada dominio es dueño de sus datos y los expone solo a través de su producto (
 | `./03_logs.sh [servicio]` | Logs en vivo. |
 | `./04_validar_contratos.sh` | Valida los contratos contra las fuentes. Acepta `REFERENCIA=AAAA-MM-DD`. |
 | `./05_consultas.sh` | Construye el producto de consumo y lo muestra. |
-| `./06_simular_cambio_dominio.sh` | Inserta 30 envíos nuevos en logística y regenera el producto de consumo. |
+| `./06_simular_cambio_dominio.sh` | Inserta 30 expedientes nuevos en urbanismo y regenera el producto de consumo. |
 | `./20_destroy.sh` | Elimina contenedores, volúmenes y `volumes/`. |
 
 ### Ficheros específicos del ejemplo
 
 | Fichero | Función |
 |---|---|
-| `data-products/ventas_pedidos.json` | Contrato del producto `dp_pedidos`: propietario, esquema y SLA de frescura. |
-| `data-products/logistica_envios.json` | Contrato del producto `dp_envios`. |
+| `data-products/tributos_liquidaciones.json` | Contrato del producto `dp_liquidaciones`: propietario, esquema y SLA de frescura. |
+| `data-products/urbanismo_expedientes.json` | Contrato del producto `dp_expedientes`. |
 | `scripts/plataforma_datos.py` | Validación de contratos, catálogo y producto de consumo. |
-| `scripts/cambio_logistica.sql` | Actividad nueva del dominio logística. |
-| `config/ventas/01_ventas.sql` | Esquema y datos del dominio ventas, con la vista `dp_pedidos`. |
-| `config/logistica/01_logistica.sql` | Esquema y datos del dominio logística, con la vista `dp_envios`. |
+| `scripts/cambio_urbanismo.sql` | Actividad nueva del dominio urbanismo. |
+| `config/tributos/01_tributos.sql` | Esquema y datos del dominio tributos, con la vista `dp_liquidaciones`. |
+| `config/urbanismo/01_urbanismo.sql` | Esquema y datos del dominio urbanismo, con la vista `dp_expedientes`. |
 
 ---
 
@@ -71,8 +71,8 @@ Cada dominio es dueño de sus datos y los expone solo a través de su producto (
 
 | Dominio | Dirección |
 |---|---|
-| Ventas (PostgreSQL) | `localhost:5437`, base `ventas`, usuario `ventas`, contraseña `ventas` |
-| Logística (MySQL) | `localhost:3317`, base `logistica`, usuario `etl`, contraseña `etl` |
+| Tributos (PostgreSQL) | `localhost:5437`, base `tributos`, usuario `tributos`, contraseña `tributos` |
+| Urbanismo (MySQL) | `localhost:3317`, base `urbanismo`, usuario `etl`, contraseña `etl` |
 
 ---
 
@@ -80,13 +80,13 @@ Cada dominio es dueño de sus datos y los expone solo a través de su producto (
 
 ```bash
 ./01_launch.sh                       # levanta los dominios y genera el catálogo y el producto de consumo
-./06_simular_cambio_dominio.sh       # actividad nueva en logística y producto regenerado
+./06_simular_cambio_dominio.sh       # actividad nueva en urbanismo y producto regenerado
 ./04_validar_contratos.sh            # validación de contratos
 REFERENCIA=2028-01-01 ./04_validar_contratos.sh   # simula un incumplimiento del SLA de frescura
 ./20_destroy.sh
 ```
 
-Los resultados están en `./volumes/salida/`: `catalogo.md` y `entrega_por_region.csv`.
+Los resultados están en `./volumes/salida/`: `catalogo.md` y `resolucion_por_distrito.csv`.
 
 ---
 

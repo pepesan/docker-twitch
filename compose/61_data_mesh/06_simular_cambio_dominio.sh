@@ -1,7 +1,7 @@
 #!/bin/bash
-# Actividad nueva en el dominio logística (30 envíos), y regeneración del producto de consumo
+# Actividad nueva en el dominio urbanismo (30 expedientes), y regeneración del producto de consumo
 set -e
 cd "$(dirname "$0")"
-docker compose -p data_mesh exec -T logistica_mysql \
-  sh -c 'mysql -uetl -p"$MYSQL_PASSWORD" logistica' < scripts/cambio_logistica.sql
+docker compose -p data_mesh exec -T urbanismo_mysql \
+  sh -c 'mysql -uetl -p"$MYSQL_PASSWORD" urbanismo' < scripts/cambio_urbanismo.sql
 ./05_consultas.sh

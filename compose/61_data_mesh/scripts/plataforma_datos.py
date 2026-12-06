@@ -5,7 +5,7 @@ JSON en data-products/. La plataforma:
   1. valida cada contrato contra la fuente real (columnas y frescura del SLA),
   2. genera un catálogo con el resultado de la validación,
   3. consume los productos de dos dominios y produce un producto de consumo
-     (tiempo medio de entrega por región), cruzando ventas con logística.
+     (días medios de resolución de licencias por distrito), cruzando tributos con urbanismo.
 
 Uso: plataforma_datos.py [validar|consumir|todo]
 Variables: <DOMINIO>_HOST/_PORT/_DB/_USER/_PASSWORD para cada dominio, y REFERENCIA (AAAA-MM-DD)
@@ -114,45 +114,47 @@ def escribir_catalogo(validaciones):
 
 
 def producto_consumo():
-    """Consume dp_pedidos (ventas) y dp_envios (logística) y calcula días de entrega por región."""
+    """Consume dp_liquidaciones (tributos) y dp_expedientes (urbanismo) y calcula los días
+    de resolución de las licencias por distrito del contribuyente."""
     contratos = {c["dominio"]: c for c in cargar_contratos()}
 
-    c_ventas = conectar("ventas", contratos["ventas"]["motor"])
+    c_tributos = conectar("tributos", contratos["tributos"]["motor"])
     try:
-        region_de = {fila[0]: fila[1] for fila in consulta(
-            c_ventas, "SELECT pedido_id, region FROM dp_pedidos")}
+        distrito_de = {fila[0]: fila[1] for fila in consulta(
+            c_tributos, "SELECT DISTINCT contribuyente_id, distrito FROM dp_liquidaciones")}
     finally:
-        c_ventas.close()
+        c_tributos.close()
 
-    c_log = conectar("logistica", contratos["logistica"]["motor"])
+    c_urb = conectar("urbanismo", contratos["urbanismo"]["motor"])
     try:
-        envios = consulta(c_log, "SELECT pedido_id, fecha_envio, fecha_entrega "
-                                 "FROM dp_envios WHERE fecha_entrega IS NOT NULL")
+        expedientes = consulta(c_urb, "SELECT contribuyente_id, fecha_solicitud, fecha_resolucion "
+                                      "FROM dp_expedientes WHERE fecha_resolucion IS NOT NULL")
     finally:
-        c_log.close()
+        c_urb.close()
 
     dias = defaultdict(list)
-    for pedido_id, envio, entrega in envios:
-        if pedido_id in region_de:
-            dias[region_de[pedido_id]].append((entrega - envio).days)
+    for contribuyente_id, solicitud, resolucion in expedientes:
+        if contribuyente_id in distrito_de:
+            dias[distrito_de[contribuyente_id]].append((resolucion - solicitud).days)
 
     filas = []
-    for region in sorted(dias):
-        valores = dias[region]
-        filas.append({"region": region, "envios_entregados": len(valores),
-                      "dias_medios_entrega": round(sum(valores) / len(valores), 2)})
+    for distrito in sorted(dias):
+        valores = dias[distrito]
+        filas.append({"distrito": distrito, "expedientes_resueltos": len(valores),
+                      "dias_medios_resolucion": round(sum(valores) / len(valores), 2)})
 
     os.makedirs(SALIDA, exist_ok=True)
-    ruta = os.path.join(SALIDA, "entrega_por_region.csv")
+    ruta = os.path.join(SALIDA, "resolucion_por_distrito.csv")
     with open(ruta, "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=["region", "envios_entregados", "dias_medios_entrega"])
+        writer = csv.DictWriter(f, fieldnames=["distrito", "expedientes_resueltos",
+                                               "dias_medios_resolucion"])
         writer.writeheader()
         writer.writerows(filas)
 
-    print("\nTiempo medio de entrega por región (producto de consumo)")
-    print(f"{'región':<10}{'envíos':>10}{'días medios':>14}")
+    print("\nTiempo medio de resolución de licencias por distrito (producto de consumo)")
+    print(f"{'distrito':<10}{'expedientes':>13}{'días medios':>14}")
     for fila in filas:
-        print(f"{fila['region']:<10}{fila['envios_entregados']:>10}{fila['dias_medios_entrega']:>14}")
+        print(f"{fila['distrito']:<10}{fila['expedientes_resueltos']:>13}{fila['dias_medios_resolucion']:>14}")
     print(f"[ok] {ruta}")
 
 
