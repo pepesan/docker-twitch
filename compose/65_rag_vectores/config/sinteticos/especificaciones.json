@@ -34,23 +34,5 @@
       "El pedido se puede recoger en un plazo de 7 días desde que llega la notificación.",
       "Hay que presentar el número de pedido y acreditar la identidad."
     ]
-  },
-  {
-    "id": "fidelidad_resenas",
-    "tema": "Puntos por reseñas",
-    "hechos": [
-      "Cada reseña publicada con fotos da 20 puntos.",
-      "Una reseña solo da puntos una vez por producto.",
-      "Las reseñas que incumplen las normas de la tienda se eliminan y restan los puntos."
-    ]
-  },
-  {
-    "id": "fidelidad_nivel_plata",
-    "tema": "Nivel Plata",
-    "hechos": [
-      "El nivel Plata se alcanza al gastar 500 euros en un año natural.",
-      "El nivel Plata da envío express gratuito una vez al mes.",
-      "El nivel Plata se pierde si en el año siguiente no se llega a 300 euros."
-    ]
   }
 ]
