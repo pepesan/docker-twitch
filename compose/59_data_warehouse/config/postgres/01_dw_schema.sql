@@ -1,4 +1,4 @@
--- Esquema en estrella del almacén de datos (DW).
+-- Esquema en estrella del almacén de datos (DW) del ayuntamiento.
 -- La carga la hace scripts/etl_dw.py; aquí solo se crea la estructura.
 
 CREATE TABLE dim_fecha (
@@ -10,29 +10,29 @@ CREATE TABLE dim_fecha (
   nombre_mes TEXT NOT NULL
 );
 
-CREATE TABLE dim_cliente (
-  cliente_sk INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  cliente_id INTEGER NOT NULL UNIQUE,       -- clave de negocio del OLTP
+CREATE TABLE dim_contribuyente (
+  contribuyente_sk INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  contribuyente_id INTEGER NOT NULL UNIQUE,  -- clave de negocio del OLTP
+  nombre           TEXT NOT NULL,
+  distrito         TEXT NOT NULL
+);
+
+CREATE TABLE dim_tributo (
+  tributo_sk INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  tributo_id INTEGER NOT NULL UNIQUE,        -- clave de negocio del OLTP
   nombre     TEXT NOT NULL,
-  region     TEXT NOT NULL
+  tipo       TEXT NOT NULL
 );
 
-CREATE TABLE dim_producto (
-  producto_sk INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  producto_id INTEGER NOT NULL UNIQUE,      -- clave de negocio del OLTP
-  nombre      TEXT NOT NULL,
-  categoria   TEXT NOT NULL
+-- Tabla de hechos: una fila por línea de liquidación
+CREATE TABLE fact_liquidaciones (
+  fecha_id         INTEGER NOT NULL REFERENCES dim_fecha (fecha_id),
+  contribuyente_sk INTEGER NOT NULL REFERENCES dim_contribuyente (contribuyente_sk),
+  tributo_sk       INTEGER NOT NULL REFERENCES dim_tributo (tributo_sk),
+  recibos          INTEGER NOT NULL,
+  importe          NUMERIC(12,2) NOT NULL
 );
 
--- Tabla de hechos: una fila por línea de pedido
-CREATE TABLE fact_ventas (
-  fecha_id   INTEGER NOT NULL REFERENCES dim_fecha (fecha_id),
-  cliente_sk INTEGER NOT NULL REFERENCES dim_cliente (cliente_sk),
-  producto_sk INTEGER NOT NULL REFERENCES dim_producto (producto_sk),
-  cantidad   INTEGER NOT NULL,
-  importe    NUMERIC(12,2) NOT NULL
-);
-
-CREATE INDEX ix_fact_fecha ON fact_ventas (fecha_id);
-CREATE INDEX ix_fact_cliente ON fact_ventas (cliente_sk);
-CREATE INDEX ix_fact_producto ON fact_ventas (producto_sk);
+CREATE INDEX ix_liq_fecha ON fact_liquidaciones (fecha_id);
+CREATE INDEX ix_liq_contribuyente ON fact_liquidaciones (contribuyente_sk);
+CREATE INDEX ix_liq_tributo ON fact_liquidaciones (tributo_sk);

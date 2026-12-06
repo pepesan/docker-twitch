@@ -1,4 +1,4 @@
-"""ETL del ejemplo 59: extrae del OLTP (MySQL), transforma y carga el DW (PostgreSQL).
+"""ETL del ejemplo 59: extrae del OLTP (MySQL) del ayuntamiento, transforma y carga el DW (PostgreSQL).
 
 Modelo de carga: "truncar y recargar" dentro de una única transacción.
 Ejecutarlo varias veces deja siempre el mismo resultado (es idempotente).
@@ -64,45 +64,45 @@ def extraer(mysql):
     with mysql.cursor() as cur:
         cur.execute(
             """
-            SELECT c.cliente_id, c.nombre, r.nombre
-            FROM clientes c
-            JOIN regiones r ON r.region_id = c.region_id
+            SELECT c.contribuyente_id, c.nombre, d.nombre
+            FROM contribuyentes c
+            JOIN distritos d ON d.distrito_id = c.distrito_id
             """
         )
-        clientes = cur.fetchall()
+        contribuyentes = cur.fetchall()
 
         cur.execute(
             """
-            SELECT p.producto_id, p.nombre, cat.nombre
-            FROM productos p
-            JOIN categorias cat ON cat.categoria_id = p.categoria_id
+            SELECT t.tributo_id, t.nombre, tt.nombre
+            FROM tributos t
+            JOIN tipos_tributo tt ON tt.tipo_id = t.tipo_id
             """
         )
-        productos = cur.fetchall()
+        tributos = cur.fetchall()
 
         cur.execute(
             """
-            SELECT pe.fecha, pe.cliente_id, l.producto_id, l.cantidad,
-                   l.cantidad * l.precio_unitario
-            FROM lineas_pedido l
-            JOIN pedidos pe ON pe.pedido_id = l.pedido_id
+            SELECT li.fecha, li.contribuyente_id, l.tributo_id, l.recibos,
+                   l.recibos * l.cuota_unitaria
+            FROM lineas_liquidacion l
+            JOIN liquidaciones li ON li.liquidacion_id = l.liquidacion_id
             """
         )
         lineas = cur.fetchall()
-    return clientes, productos, lineas
+    return contribuyentes, tributos, lineas
 
 
 def clave_fecha(fecha: date) -> int:
     return int(f"{fecha:%Y%m%d}")
 
 
-def cargar(pg, clientes, productos, lineas):
+def cargar(pg, contribuyentes, tributos, lineas):
     fechas = sorted({linea[0] for linea in lineas})
 
     with pg.cursor() as cur:
         # Recarga completa: vacía el DW dentro de la misma transacción
         cur.execute(
-            "TRUNCATE fact_ventas, dim_cliente, dim_producto, dim_fecha "
+            "TRUNCATE fact_liquidaciones, dim_contribuyente, dim_tributo, dim_fecha "
             "RESTART IDENTITY"
         )
 
@@ -125,38 +125,38 @@ def cargar(pg, clientes, productos, lineas):
         )
 
         cur.executemany(
-            "INSERT INTO dim_cliente (cliente_id, nombre, region) VALUES (%s, %s, %s)",
-            clientes,
+            "INSERT INTO dim_contribuyente (contribuyente_id, nombre, distrito) VALUES (%s, %s, %s)",
+            contribuyentes,
         )
-        cur.execute("SELECT cliente_id, cliente_sk FROM dim_cliente")
-        sk_cliente = dict(cur.fetchall())
+        cur.execute("SELECT contribuyente_id, contribuyente_sk FROM dim_contribuyente")
+        sk_contribuyente = dict(cur.fetchall())
 
         cur.executemany(
-            "INSERT INTO dim_producto (producto_id, nombre, categoria) VALUES (%s, %s, %s)",
-            productos,
+            "INSERT INTO dim_tributo (tributo_id, nombre, tipo) VALUES (%s, %s, %s)",
+            tributos,
         )
-        cur.execute("SELECT producto_id, producto_sk FROM dim_producto")
-        sk_producto = dict(cur.fetchall())
+        cur.execute("SELECT tributo_id, tributo_sk FROM dim_tributo")
+        sk_tributo = dict(cur.fetchall())
 
         # Tabla de hechos: se traduce cada clave de negocio a su clave subrogada
         cur.executemany(
             """
-            INSERT INTO fact_ventas (fecha_id, cliente_sk, producto_sk, cantidad, importe)
+            INSERT INTO fact_liquidaciones (fecha_id, contribuyente_sk, tributo_sk, recibos, importe)
             VALUES (%s, %s, %s, %s, %s)
             """,
             [
                 (
                     clave_fecha(fecha),
-                    sk_cliente[cliente_id],
-                    sk_producto[producto_id],
-                    cantidad,
+                    sk_contribuyente[contribuyente_id],
+                    sk_tributo[tributo_id],
+                    recibos,
                     importe,
                 )
-                for fecha, cliente_id, producto_id, cantidad, importe in lineas
+                for fecha, contribuyente_id, tributo_id, recibos, importe in lineas
             ],
         )
 
-    return len(fechas), len(clientes), len(productos), len(lineas)
+    return len(fechas), len(contribuyentes), len(tributos), len(lineas)
 
 
 def main():
@@ -165,17 +165,17 @@ def main():
 
     mysql = conectar_mysql()
     try:
-        clientes, productos, lineas = extraer(mysql)
+        contribuyentes, tributos, lineas = extraer(mysql)
     finally:
         mysql.close()
-    print(f"[extraer] {len(clientes)} clientes, {len(productos)} productos, {len(lineas)} líneas")
+    print(f"[extraer] {len(contribuyentes)} contribuyentes, {len(tributos)} tributos, {len(lineas)} líneas")
 
     with conectar_postgres() as pg:
-        fechas, n_clientes, n_productos, n_lineas = cargar(pg, clientes, productos, lineas)
+        fechas, n_contribuyentes, n_tributos, n_lineas = cargar(pg, contribuyentes, tributos, lineas)
 
     print(
-        f"[cargar] dim_fecha={fechas}, dim_cliente={n_clientes}, "
-        f"dim_producto={n_productos}, fact_ventas={n_lineas}"
+        f"[cargar] dim_fecha={fechas}, dim_contribuyente={n_contribuyentes}, "
+        f"dim_tributo={n_tributos}, fact_liquidaciones={n_lineas}"
     )
     print("[ok] DW actualizado")
 

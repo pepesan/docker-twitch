@@ -11,9 +11,9 @@ docker compose -p data_warehouse up -d --build --wait oltp_mysql dw_postgres adm
 
 echo
 echo "Entorno de data warehouse listo:"
-echo "  OLTP MySQL:   localhost:3316  (base ventas, usuario etl / etl)"
-echo "  DW PostgreSQL: localhost:5436  (base dw_ventas, usuario dw / dw)"
+echo "  OLTP MySQL:   localhost:3316  (base ayuntamiento, usuario etl / etl)"
+echo "  DW PostgreSQL: localhost:5436  (base dw_ayuntamiento, usuario dw / dw)"
 echo "  Adminer:      http://localhost:8086  (sistema: MySQL o PostgreSQL)"
 echo
 echo "Consultas analíticas:  ./05_consultas.sh"
-echo "Simular pedidos nuevos: ./06_simular_nuevos_pedidos.sh"
+echo "Simular liquidaciones nuevas: ./06_simular_nuevas_liquidaciones.sh"

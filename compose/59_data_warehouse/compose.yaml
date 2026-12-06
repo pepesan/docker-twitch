@@ -1,11 +1,11 @@
 services:
-  # Sistema transaccional (OLTP) de origen: pedidos de una tienda ficticia.
+  # Sistema transaccional (OLTP) de origen: liquidaciones tributarias de un ayuntamiento ficticio.
   oltp_mysql:
     image: mysql:8.4.13
     container_name: dw_oltp_mysql
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
-      MYSQL_DATABASE: ventas
+      MYSQL_DATABASE: ayuntamiento
       MYSQL_USER: ${MYSQL_USER:-etl}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-etl}
     ports:
@@ -27,7 +27,7 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-dw}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dw}
-      POSTGRES_DB: dw_ventas
+      POSTGRES_DB: dw_ayuntamiento
     ports:
       - 5436:5432
     volumes:
@@ -36,7 +36,7 @@ services:
       - ./volumes/postgres:/var/lib/postgresql
       - ./config/postgres:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d dw_ventas"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d dw_ayuntamiento"]
       interval: 5s
       timeout: 5s
       retries: 40
@@ -58,12 +58,12 @@ services:
     environment:
       MYSQL_HOST: oltp_mysql
       MYSQL_PORT: 3306
-      MYSQL_DATABASE: ventas
+      MYSQL_DATABASE: ayuntamiento
       MYSQL_USER: ${MYSQL_USER:-etl}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-etl}
       PG_HOST: dw_postgres
       PG_PORT: 5432
-      PG_DATABASE: dw_ventas
+      PG_DATABASE: dw_ayuntamiento
       PG_USER: ${POSTGRES_USER:-dw}
       PG_PASSWORD: ${POSTGRES_PASSWORD:-dw}
     volumes:
