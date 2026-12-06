@@ -9,4 +9,4 @@ services:
       - "3902:3902"   # Web?
     volumes:
       - ./data:/var/lib/garage
-      - ./config/garage.toml:/etc/garage.toml
+      - ./volumes/garage/garage.toml:/etc/garage.toml
