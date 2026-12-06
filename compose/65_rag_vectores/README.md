@@ -6,6 +6,8 @@ Todo se ejecuta en **CPU**. Los modelos son pequeños y el laboratorio funciona 
 
 Los documentos son ficticios (Tienda Ficticia) y la respuesta del modelo puede variar en la redacción, pero las cifras salen de los documentos.
 
+Hay dos tipos de documentos: los **reales de ejemplo** (`config/documentos/`, escritos a mano) y los **sintéticos** (`config/sinteticos/`), que el propio modelo local redacta a partir de unos hechos fijados en una especificación. Ver la sección «Documentos sintéticos».
+
 ---
 
 ## Arquitectura
@@ -47,19 +49,41 @@ Los modelos se guardan fuera de `/home`, en la carpeta que indica `MODELS_ROOT` 
 | `./01_launch.sh` | Arranca Ollama, PostgreSQL y Qdrant, descarga `nomic-embed-text`, hace la ingesta y lanza las preguntas de demostración. |
 | `./02_ps.sh` | Estado de los contenedores. |
 | `./03_logs.sh [servicio]` | Logs en vivo. Sin argumentos muestra todos los servicios. |
-| `./04_ingesta.sh [pgvector\|qdrant\|ambos]` | Trocea los documentos de `volumes/documentos`, calcula los vectores y los guarda. Es idempotente: recrea los vectores. |
+| `./04_ingesta.sh [pgvector\|qdrant\|ambos]` | Genera los documentos sintéticos con el modelo local, trocea los reales (`volumes/documentos`) y los sintéticos (`volumes/sinteticos`), calcula los vectores y los guarda. Es idempotente: recrea los vectores. Tarda más que antes porque antes genera los sintéticos. |
 | `./05_consultas.sh` | Hace las tres preguntas de demostración contra pgvector y contra Qdrant. |
 | `./06_simular_actualizacion.sh` | Cambia la política de devoluciones de 30 a 45 días, reingesta y repite la pregunta para ver cómo cambia la respuesta sin reentrenar nada. |
-| `./20_destroy.sh` | Para y elimina contenedores y bases vectoriales, y borra la copia de documentos. Conserva los modelos. |
+| `./20_destroy.sh` | Para y elimina contenedores y bases vectoriales, y borra la copia de documentos y los sintéticos generados. Conserva los modelos. |
 
 ### Ficheros específicos del ejemplo (`scripts/` y `config/`)
 
 | Fichero | Función |
 |---|---|
 | `scripts/rag.py` | Trocea los documentos, pide los embeddings a Ollama, guarda en pgvector o Qdrant y consulta. Comandos: `ingesta`, `consulta "<pregunta>" [pgvector\|qdrant]` y `demo`. |
-| `config/documentos/*.md` | Documentos de ejemplo: devoluciones, envíos, garantías y programa de fidelidad. |
+| `config/documentos/*.md` | Documentos reales de ejemplo: devoluciones, envíos, garantías y programa de fidelidad. |
 | `config/actualizacion/politica_devoluciones_v2.md` | Versión nueva de la política de devoluciones (45 días), usada por `06_simular_actualizacion.sh`. |
+| `config/sinteticos/especificaciones.json` | Seis especificaciones (tema y hechos) de los documentos sintéticos. |
+| `scripts/generar_sinteticos.py` | Pide al modelo local una ficha por especificación, comprueba que contiene las cifras de los hechos y guarda las que pasan. |
 | `Dockerfile.rag` y `requirements.txt` | Imagen del cliente Python (psycopg 3.3.9). |
+
+---
+
+## Documentos sintéticos
+
+Los documentos reales de `config/documentos/` son pocos. Para tener un corpus algo mayor sin escribir más a mano, `04_ingesta.sh` genera seis documentos sintéticos con `llama3.2:1b`, uno por cada especificación de `config/sinteticos/especificaciones.json`:
+
+- Cada especificación tiene un tema (por ejemplo, «Recogida en tienda») y una lista de hechos con cifras (plazos, importes, puntos).
+- El modelo recibe los hechos en un prompt de ficha de ayuda y redacta el texto.
+- El script comprueba que **todas las cifras** de los hechos aparecen en el texto. Si falta alguna, o si el modelo se niega a escribir, vuelve a generar hasta cuatro veces más. Un texto que no supera la comprobación no se guarda.
+- Cada fichero lleva una cabecera que indica que los datos son ficticios y que el resto del texto debe revisarse.
+
+Los sintéticos se guardan en `volumes/sinteticos` y `rag.py` los trocea y los ingesta junto a los reales. Por eso una pregunta puede recuperar fragmentos de cualquiera de los dos grupos, y la fuente lo indica.
+
+**Qué comprueba el script y qué no:** solo comprueba las cifras. No comprueba que el texto no contradiga los hechos ni que no invente condiciones. Al generar el corpus de este laboratorio aparecieron estos casos, que no se corrigen automáticamente:
+
+- En `envios_express` el modelo añadió frases que no estaban en los hechos («se entregará en el mismo día»), y en `fidelidad_nivel_plata` reformuló mal los requisitos.
+- Una frase como «un documento de identidad» en los hechos hacía que el modelo se negara a escribir la ficha de recogida. Se cambió por «acreditar la identidad».
+
+Por eso los documentos sintéticos son material para practicar la ingesta y la recuperación, no una fuente de datos fiables. Si se quiere usar un corpus sintético para evaluar un RAG, hay que revisarlo a mano antes.
 
 ---
 
@@ -95,6 +119,7 @@ Las credenciales son las predeterminadas del laboratorio y están fijas en `comp
 - **pgvector frente a base vectorial dedicada:** los dos devuelven los mismos fragmentos. pgvector permite combinar la búsqueda vectorial con SQL normal sobre las mismas tablas; Qdrant está pensado solo para búsqueda vectorial y filtros sobre los metadatos.
 - **Fuentes:** la respuesta indica de qué documento sale. Sin fuentes no se puede comprobar un RAG.
 - **Actualizar el conocimiento:** cambiar un documento y reingestar basta para cambiar la respuesta. No hace falta reentrenar el modelo.
+- **Datos sintéticos:** un corpus para pruebas puede generarse con el propio modelo, pero la calidad del contenido hay que revisarla. Comprobar cifras no basta para saber si un texto es correcto.
 
 ---
 
@@ -104,3 +129,5 @@ Las credenciales son las predeterminadas del laboratorio y están fijas en `comp
 - El modelo `llama3.2:1b` es pequeño. Puede parafrasear mal o responder con datos sueltos; por eso la demostración muestra siempre las fuentes.
 - La primera ejecución descarga `nomic-embed-text`. Se guarda en la carpeta de modelos y no se vuelve a descargar.
 - Si el disco externo de `MODELS_ROOT` no está montado, `00_init.sh` se detiene con un mensaje claro.
+- La generación de sintéticos usa `llama3.2:1b` en CPU y tarda varios minutos. Si una ficha no supera la comprobación de cifras, se reintenta; si ninguno de los intentos la supera, el documento no se guarda y el script lo indica con `[fallo]`.
+- Las respuestas de `05_consultas.sh` pueden citar un documento que no es el más adecuado (por ejemplo, responder a la pregunta de devoluciones con la ficha de cosméticos). Es una limitación del modelo pequeño y de la recuperación, y las fuentes muestran de dónde sale cada respuesta.

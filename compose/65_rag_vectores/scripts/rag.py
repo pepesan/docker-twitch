@@ -22,6 +22,7 @@ QDRANT = os.environ.get("QDRANT_URL", "http://localhost:6333")
 EMBED_MODEL = os.environ.get("EMBED_MODEL", "nomic-embed-text")
 GEN_MODEL = os.environ.get("GEN_MODEL", "llama3.2:1b")
 DOCS_DIR = os.environ.get("DOCS_DIR", "/app/documentos")
+SINTETICOS_DIR = os.environ.get("SINTETICOS_DIR", "/app/sinteticos")
 TOP_K = int(os.environ.get("TOP_K", "3"))
 COLECCION = "documentos"
 DIM = 768  # dimensión de nomic-embed-text
@@ -37,9 +38,14 @@ def http(metodo, url, datos=None):
 
 
 def trozos():
-    """Divide cada documento en párrafos (separados por líneas en blanco)."""
+    """Divide cada documento en párrafos (separados por líneas en blanco).
+
+    Lee los documentos reales (DOCS_DIR) y los sintéticos (SINTETICOS_DIR), si existe la carpeta.
+    """
     resultado = []
-    for ruta in sorted(glob.glob(os.path.join(DOCS_DIR, "*.md"))):
+    rutas = sorted(glob.glob(os.path.join(DOCS_DIR, "*.md")))
+    rutas += sorted(glob.glob(os.path.join(SINTETICOS_DIR, "*.md")))
+    for ruta in rutas:
         doc = os.path.basename(ruta)
         with open(ruta, encoding="utf-8") as f:
             parrafos = [p.strip() for p in f.read().split("\n\n") if p.strip()]

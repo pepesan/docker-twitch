@@ -1,0 +1,56 @@
+[
+  {
+    "id": "devoluciones_libros",
+    "tema": "Devoluciones de libros",
+    "hechos": [
+      "Los libros se pueden devolver en un plazo de 14 días desde la entrega.",
+      "El libro debe estar sin marcas ni subrayados.",
+      "El reembolso se hace en la cuenta del cliente en 5 días laborables."
+    ]
+  },
+  {
+    "id": "devoluciones_cosmeticos",
+    "tema": "Devoluciones de cosméticos",
+    "hechos": [
+      "Los cosméticos abiertos no se admiten a devolución, salvo defecto de fabricación.",
+      "Si el producto llega dañado, el cliente tiene 72 horas para avisar con una foto.",
+      "La sustitución del producto dañado se envía sin coste."
+    ]
+  },
+  {
+    "id": "envios_express",
+    "tema": "Envío express",
+    "hechos": [
+      "El envío express llega en 24 horas laborables si el pedido se hace antes de las 12:00.",
+      "El envío express cuesta 9,90 euros.",
+      "El envío express no está disponible para las islas."
+    ]
+  },
+  {
+    "id": "envios_recogida",
+    "tema": "Recogida en tienda",
+    "hechos": [
+      "La recogida en tienda es gratuita para pedidos de cualquier importe.",
+      "El pedido se puede recoger en un plazo de 7 días desde que llega la notificación.",
+      "Hay que presentar el número de pedido y acreditar la identidad."
+    ]
+  },
+  {
+    "id": "fidelidad_resenas",
+    "tema": "Puntos por reseñas",
+    "hechos": [
+      "Cada reseña publicada con fotos da 20 puntos.",
+      "Una reseña solo da puntos una vez por producto.",
+      "Las reseñas que incumplen las normas de la tienda se eliminan y restan los puntos."
+    ]
+  },
+  {
+    "id": "fidelidad_nivel_plata",
+    "tema": "Nivel Plata",
+    "hechos": [
+      "El nivel Plata se alcanza al gastar 500 euros en un año natural.",
+      "El nivel Plata da envío express gratuito una vez al mes.",
+      "El nivel Plata se pierde si en el año siguiente no se llega a 300 euros."
+    ]
+  }
+]

@@ -1,0 +1,78 @@
+"""Genera documentos sintéticos con el modelo local a partir de hechos dados.
+
+Cada especificación de config/sinteticos/especificaciones.json lista los hechos que el
+documento debe contener. El modelo redacta el texto, pero los hechos los pone el laboratorio:
+después se comprueba que cada cifra de la especificación aparece en el texto generado.
+Si falta alguna, o si el modelo se niega a escribir, se vuelve a generar (hasta REINTENTOS veces).
+Un documento que no supera la comprobación no se guarda. Lo que sí se comprueba es que las cifras
+aparecen; que el texto no contradiga los hechos es responsabilidad de quien revisa.
+
+Uso: generar_sinteticos.py   (variables: OLLAMA_URL, GEN_MODEL, SINTETICOS_DIR, ESPECS)
+"""
+
+import json
+import os
+import re
+import urllib.request
+
+OLLAMA = os.environ.get("OLLAMA_URL", "http://localhost:11435")
+GEN_MODEL = os.environ.get("GEN_MODEL", "llama3.2:1b")
+SALIDA = os.environ.get("SINTETICOS_DIR", "/app/sinteticos")
+ESPECS = os.environ.get("ESPECS", "/app/config/sinteticos/especificaciones.json")
+REINTENTOS = 4
+
+
+def generar(prompt):
+    datos = json.dumps({"model": GEN_MODEL, "prompt": prompt, "stream": False,
+                        "options": {"temperature": 0.3, "num_predict": 400}}).encode("utf-8")
+    req = urllib.request.Request(f"{OLLAMA}/api/generate", data=datos,
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=900) as resp:
+        return json.loads(resp.read().decode("utf-8"))["response"].strip()
+
+
+def cifras(texto):
+    """Números con decimales o con unidades: lo que hay que conservar tal cual."""
+    return set(re.findall(r"\d+(?:[.,]\d+)?", texto))
+
+
+REFUSAL = re.compile(r"no puedo|lo siento|no es posible", re.IGNORECASE)
+
+
+def valido(texto, requeridas):
+    return len(texto) >= 200 and not REFUSAL.search(texto) and requeridas <= cifras(texto)
+
+
+def prompt_para(espec):
+    """Formato de ficha de ayuda: con «escribe un texto» el modelo se negaba en algunos temas."""
+    hechos = " ".join(espec["hechos"])
+    return (f"Ficha de ayuda de Tienda Ficticia, sección «{espec['tema']}». {hechos} "
+            "Redacta la ficha completa en tres párrafos.")
+
+
+def main():
+    os.makedirs(SALIDA, exist_ok=True)
+    with open(ESPECS, encoding="utf-8") as f:
+        especs = json.load(f)
+    correctos = 0
+    for espec in especs:
+        requeridas = set().union(*(cifras(h) for h in espec["hechos"]))
+        ruta = os.path.join(SALIDA, f"sintetico_{espec['id']}.md")
+        for intento in range(1 + REINTENTOS):
+            texto = generar(prompt_para(espec))
+            if valido(texto, requeridas):
+                with open(ruta, "w", encoding="utf-8") as f:
+                    f.write(f"# {espec['tema']} (documento sintético)\n\n"
+                            f"> Datos ficticios generados con {GEN_MODEL} a partir de hechos dados. "
+                            "Las cifras están comprobadas; el resto del texto debe revisarse.\n\n"
+                            f"{texto}\n")
+                print(f"[ok] {ruta} (intentos: {intento + 1})")
+                correctos += 1
+                break
+        else:
+            print(f"[fallo] {espec['id']}: ningún intento superó la comprobación; no se guarda")
+    print(f"Documentos sintéticos guardados: {correctos} de {len(especs)}")
+
+
+if __name__ == "__main__":
+    main()
