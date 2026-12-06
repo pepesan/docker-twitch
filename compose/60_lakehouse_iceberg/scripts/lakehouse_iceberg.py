@@ -1,4 +1,4 @@
-"""Pipeline del lakehouse: capas bronze, silver y gold en tablas Apache Iceberg.
+"""Pipeline del lakehouse municipal: capas bronze, silver y gold en tablas Apache Iceberg.
 
 Demuestra sobre Iceberg:
   1. Carga inicial (CTAS) desde ficheros CSV de origen.
@@ -43,81 +43,81 @@ def main():
 
     paso("2. Bronze: ficheros tal cual llegan (todo como texto)")
     lectura = spark.read.option("header", True)
-    lectura.csv(f"{RAW}/clientes.csv").writeTo("lh.bronze.clientes") \
+    lectura.csv(f"{RAW}/contribuyentes.csv").writeTo("lh.bronze.contribuyentes") \
         .using("iceberg").createOrReplace()
-    lectura.csv(f"{RAW}/pedidos_dia1.csv").writeTo("lh.bronze.pedidos_dia1") \
+    lectura.csv(f"{RAW}/liquidaciones_dia1.csv").writeTo("lh.bronze.liquidaciones_dia1") \
         .using("iceberg").createOrReplace()
 
     paso("3. Silver: tipos correctos y carga inicial")
     spark.sql("""
-        CREATE OR REPLACE TABLE lh.silver.clientes USING iceberg AS
-        SELECT CAST(cliente_id AS INT) AS cliente_id, nombre, region
-        FROM lh.bronze.clientes
+        CREATE OR REPLACE TABLE lh.silver.contribuyentes USING iceberg AS
+        SELECT CAST(contribuyente_id AS INT) AS contribuyente_id, nombre, distrito
+        FROM lh.bronze.contribuyentes
     """)
     spark.sql("""
-        CREATE OR REPLACE TABLE lh.silver.pedidos USING iceberg
+        CREATE OR REPLACE TABLE lh.silver.liquidaciones USING iceberg
         TBLPROPERTIES ('format-version' = '2') AS
-        SELECT CAST(pedido_id AS INT) AS pedido_id,
-               CAST(cliente_id AS INT) AS cliente_id,
-               producto,
-               CAST(cantidad AS INT) AS cantidad,
+        SELECT CAST(liquidacion_id AS INT) AS liquidacion_id,
+               CAST(contribuyente_id AS INT) AS contribuyente_id,
+               tributo,
+               CAST(recibos AS INT) AS recibos,
                CAST(importe AS DECIMAL(10,2)) AS importe,
                CAST(fecha AS DATE) AS fecha
-        FROM lh.bronze.pedidos_dia1
+        FROM lh.bronze.liquidaciones_dia1
     """)
     instantanea_inicial = spark.sql("""
-        SELECT snapshot_id FROM lh.silver.pedidos.snapshots
+        SELECT snapshot_id FROM lh.silver.liquidaciones.snapshots
         ORDER BY committed_at DESC LIMIT 1
     """).first()[0]
     print(f"Instantánea tras la carga inicial: {instantanea_inicial}")
     print("Filas tras la carga inicial:",
-          spark.sql("SELECT COUNT(*) FROM lh.silver.pedidos").first()[0])
+          spark.sql("SELECT COUNT(*) FROM lh.silver.liquidaciones").first()[0])
 
-    paso("4. Evolución de esquema: se añade la columna canal (sin reescribir datos)")
-    spark.sql("ALTER TABLE lh.silver.pedidos ADD COLUMN canal STRING")
+    paso("4. Evolución de esquema: se añade la columna canal_pago (sin reescribir datos)")
+    spark.sql("ALTER TABLE lh.silver.liquidaciones ADD COLUMN canal_pago STRING")
 
     paso("5. Carga incremental con MERGE (día 2)")
-    lectura.csv(f"{RAW}/pedidos_dia2.csv").writeTo("lh.bronze.pedidos_dia2") \
+    lectura.csv(f"{RAW}/liquidaciones_dia2.csv").writeTo("lh.bronze.liquidaciones_dia2") \
         .using("iceberg").createOrReplace()
     spark.sql("""
-        MERGE INTO lh.silver.pedidos t
+        MERGE INTO lh.silver.liquidaciones t
         USING (
-          SELECT CAST(pedido_id AS INT) AS pedido_id,
-                 CAST(cliente_id AS INT) AS cliente_id,
-                 producto,
-                 CAST(cantidad AS INT) AS cantidad,
+          SELECT CAST(liquidacion_id AS INT) AS liquidacion_id,
+                 CAST(contribuyente_id AS INT) AS contribuyente_id,
+                 tributo,
+                 CAST(recibos AS INT) AS recibos,
                  CAST(importe AS DECIMAL(10,2)) AS importe,
                  CAST(fecha AS DATE) AS fecha,
-                 canal
-          FROM lh.bronze.pedidos_dia2
+                 canal_pago
+          FROM lh.bronze.liquidaciones_dia2
         ) s
-        ON t.pedido_id = s.pedido_id
+        ON t.liquidacion_id = s.liquidacion_id
         WHEN MATCHED THEN UPDATE SET *
         WHEN NOT MATCHED THEN INSERT *
     """)
     print("Filas tras el MERGE:",
-          spark.sql("SELECT COUNT(*) FROM lh.silver.pedidos").first()[0])
+          spark.sql("SELECT COUNT(*) FROM lh.silver.liquidaciones").first()[0])
 
-    paso("6. Gold: ventas mensuales por región y canal")
+    paso("6. Gold: recaudación mensual por distrito y canal de pago")
     spark.sql("""
-        CREATE OR REPLACE TABLE lh.gold.ventas_mensuales USING iceberg AS
-        SELECT date_format(p.fecha, 'yyyy-MM') AS mes,
-               c.region,
-               COALESCE(p.canal, 'sin_canal') AS canal,
-               COUNT(*) AS pedidos,
-               SUM(p.importe) AS importe_total
-        FROM lh.silver.pedidos p
-        JOIN lh.silver.clientes c ON c.cliente_id = p.cliente_id
+        CREATE OR REPLACE TABLE lh.gold.recaudacion_mensual USING iceberg AS
+        SELECT date_format(l.fecha, 'yyyy-MM') AS mes,
+               c.distrito,
+               COALESCE(l.canal_pago, 'sin_canal') AS canal_pago,
+               COUNT(*) AS liquidaciones,
+               SUM(l.importe) AS importe_total
+        FROM lh.silver.liquidaciones l
+        JOIN lh.silver.contribuyentes c ON c.contribuyente_id = l.contribuyente_id
         GROUP BY 1, 2, 3
     """)
-    print("Filas en gold.ventas_mensuales:",
-          spark.sql("SELECT COUNT(*) FROM lh.gold.ventas_mensuales").first()[0])
+    print("Filas en gold.recaudacion_mensual:",
+          spark.sql("SELECT COUNT(*) FROM lh.gold.recaudacion_mensual").first()[0])
 
     paso("7. Viaje en el tiempo: la tabla silver en la instantánea inicial")
     antes = spark.sql(
-        f"SELECT COUNT(*) FROM lh.silver.pedidos VERSION AS OF {instantanea_inicial}"
+        f"SELECT COUNT(*) FROM lh.silver.liquidaciones VERSION AS OF {instantanea_inicial}"
     ).first()[0]
-    ahora = spark.sql("SELECT COUNT(*) FROM lh.silver.pedidos").first()[0]
+    ahora = spark.sql("SELECT COUNT(*) FROM lh.silver.liquidaciones").first()[0]
     print(f"Filas en la instantánea {instantanea_inicial}: {antes}")
     print(f"Filas en la versión actual: {ahora}")
 

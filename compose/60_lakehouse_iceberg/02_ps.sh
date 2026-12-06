@@ -3,4 +3,4 @@
 set -e
 cd "$(dirname "$0")"
 docker compose -p lakehouse_iceberg --profile jobs run --rm spark /opt/spark/bin/spark-sql \
-  -e "SHOW NAMESPACES IN lh; SHOW TABLES IN lh.silver; SELECT snapshot_id, committed_at, operation FROM lh.silver.pedidos.snapshots;"
+  -e "SHOW NAMESPACES IN lh; SHOW TABLES IN lh.silver; SELECT snapshot_id, committed_at, operation FROM lh.silver.liquidaciones.snapshots;"

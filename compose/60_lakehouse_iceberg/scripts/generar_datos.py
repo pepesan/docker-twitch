@@ -1,9 +1,9 @@
 """Genera los ficheros de origen del lakehouse (CSV ficticios y deterministas).
 
-- clientes.csv          : maestro de clientes (carga inicial)
-- pedidos_dia1.csv      : 300 pedidos, sin columna canal (carga inicial)
-- pedidos_dia2.csv      : 40 filas: 20 cambios de pedidos existentes + 20 pedidos nuevos,
-                          con la columna canal (carga incremental con MERGE)
+- contribuyentes.csv         : maestro de contribuyentes (carga inicial)
+- liquidaciones_dia1.csv     : 300 liquidaciones, sin columna canal_pago (carga inicial)
+- liquidaciones_dia2.csv     : 40 filas: 20 correcciones de liquidaciones existentes + 20 nuevas,
+                               con la columna canal_pago (carga incremental con MERGE)
 """
 
 import csv
@@ -11,25 +11,26 @@ import os
 from datetime import date, timedelta
 
 DESTINO = os.environ.get("RAW_DIR", "/raw")
-REGIONES = ["Norte", "Sur", "Este", "Oeste", "Centro"]
-PRODUCTOS = [
-    ("Portatil", 899.00), ("Auriculares", 79.90), ("Monitor", 249.00),
-    ("Cafetera", 59.50), ("Silla", 319.00), ("Teclado", 89.00),
-    ("Bicicleta", 540.00), ("Botella", 18.50),
+DISTRITOS = ["Norte", "Sur", "Este", "Oeste", "Centro"]
+TRIBUTOS = [
+    ("IBI urbano", 412.50), ("IAE", 180.00), ("Tasa de basuras", 118.00),
+    ("Tasa de agua", 64.30), ("Tasa de terrazas", 310.00),
+    ("Licencia de obra menor", 85.00), ("Licencia de actividad", 240.00),
+    ("Multa de tráfico", 90.00),
 ]
-CANALES = ["web", "tienda", "telefono"]
+CANALES_PAGO = ["oficina", "web", "domiciliacion"]
 INICIO = date(2025, 1, 6)
 
 
-def pedido(i):
-    producto, precio = PRODUCTOS[(i * 5) % len(PRODUCTOS)]
-    cantidad = (i % 4) + 1
+def liquidacion(i):
+    tributo, cuota = TRIBUTOS[(i * 5) % len(TRIBUTOS)]
+    recibos = (i % 4) + 1
     return {
-        "pedido_id": i,
-        "cliente_id": ((i * 7) % 30) + 1,
-        "producto": producto,
-        "cantidad": cantidad,
-        "importe": f"{precio * cantidad:.2f}",
+        "liquidacion_id": i,
+        "contribuyente_id": ((i * 7) % 30) + 1,
+        "tributo": tributo,
+        "recibos": recibos,
+        "importe": f"{cuota * recibos:.2f}",
         "fecha": (INICIO + timedelta(days=(i * 13) % 540)).isoformat(),
     }
 
@@ -45,29 +46,31 @@ def escribir(nombre, filas, campos):
 
 
 def main():
-    clientes = [
-        {"cliente_id": c, "nombre": f"Cliente {c:02d}", "region": REGIONES[c % len(REGIONES)]}
+    contribuyentes = [
+        {"contribuyente_id": c, "nombre": f"Contribuyente {c:02d}",
+         "distrito": DISTRITOS[c % len(DISTRITOS)]}
         for c in range(1, 31)
     ]
-    escribir("clientes.csv", clientes, ["cliente_id", "nombre", "region"])
+    escribir("contribuyentes.csv", contribuyentes, ["contribuyente_id", "nombre", "distrito"])
 
-    dia1 = [pedido(i) for i in range(1, 301)]
-    escribir("pedidos_dia1.csv", dia1,
-             ["pedido_id", "cliente_id", "producto", "cantidad", "importe", "fecha"])
+    dia1 = [liquidacion(i) for i in range(1, 301)]
+    escribir("liquidaciones_dia1.csv", dia1,
+             ["liquidacion_id", "contribuyente_id", "tributo", "recibos", "importe", "fecha"])
 
-    # Día 2: los pedidos 1-20 cambian de importe (devolución parcial) y los 301-320 son nuevos
+    # Día 2: las liquidaciones 1-20 se corrigen (anulación parcial) y las 301-320 son nuevas
     dia2 = []
     for i in range(1, 21):
-        p = pedido(i)
-        p["importe"] = f"{float(p['importe']) * 0.9:.2f}"
-        p["canal"] = CANALES[i % len(CANALES)]
-        dia2.append(p)
+        l = liquidacion(i)
+        l["importe"] = f"{float(l['importe']) * 0.9:.2f}"
+        l["canal_pago"] = CANALES_PAGO[i % len(CANALES_PAGO)]
+        dia2.append(l)
     for i in range(301, 321):
-        p = pedido(i)
-        p["canal"] = CANALES[i % len(CANALES)]
-        dia2.append(p)
-    escribir("pedidos_dia2.csv", dia2,
-             ["pedido_id", "cliente_id", "producto", "cantidad", "importe", "fecha", "canal"])
+        l = liquidacion(i)
+        l["canal_pago"] = CANALES_PAGO[i % len(CANALES_PAGO)]
+        dia2.append(l)
+    escribir("liquidaciones_dia2.csv", dia2,
+             ["liquidacion_id", "contribuyente_id", "tributo", "recibos", "importe", "fecha",
+              "canal_pago"])
 
 
 if __name__ == "__main__":
