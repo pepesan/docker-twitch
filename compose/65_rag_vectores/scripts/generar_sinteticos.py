@@ -1,11 +1,11 @@
 """Genera documentos sintéticos con el modelo local a partir de hechos dados.
 
 Cada especificación de config/sinteticos/especificaciones.json lista los hechos que el
-documento debe contener. El modelo redacta el texto, pero los hechos los pone el laboratorio:
-después se comprueba que cada cifra de la especificación aparece en el texto generado.
-Si falta alguna, o si el modelo se niega a escribir, se vuelve a generar (hasta REINTENTOS veces).
-Un documento que no supera la comprobación no se guarda. Lo que sí se comprueba es que las cifras
-aparecen; que el texto no contradiga los hechos es responsabilidad de quien revisa.
+documento debe contener. El modelo redacta el texto, pero los hechos los pone el laboratorio.
+Se comprueba que las cifras del texto son exactamente las de los hechos (ni faltan ni sobran)
+y que no quedan marcadores de plantilla. Si algo falla, o si el modelo se niega a escribir,
+se vuelve a generar (hasta REINTENTOS veces). Un documento que no supera la comprobación no se guarda.
+Que el texto no contradiga los hechos no se comprueba: es responsabilidad de quien revisa.
 
 Si el fichero de un documento ya existe, no se vuelve a generar (así las reingestas son estables).
 Para regenerarlos todos: REGENERAR=1.
@@ -41,10 +41,13 @@ def cifras(texto):
 
 
 REFUSAL = re.compile(r"no puedo|lo siento|no es posible", re.IGNORECASE)
+PLANTILLA = re.compile(r"[\[\]{}]")  # marcadores como «[insertar código]» que el modelo deja sin rellenar
 
 
 def valido(texto, requeridas):
-    return len(texto) >= 200 and not REFUSAL.search(texto) and requeridas <= cifras(texto)
+    """Pasa si: tiene longitud, no es una negativa, no deja marcadores y sus cifras son solo las de los hechos."""
+    return (len(texto) >= 200 and not REFUSAL.search(texto) and not PLANTILLA.search(texto)
+            and requeridas <= cifras(texto) <= requeridas)
 
 
 def prompt_para(espec):
