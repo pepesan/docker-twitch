@@ -12,7 +12,7 @@ if [ ! -d "$(dirname "$MODELS_ROOT")" ]; then
   exit 1
 fi
 
-mkdir -p "$MODELS_ROOT/ollama" ./volumes/pgvector ./volumes/qdrant ./volumes/documentos
+mkdir -p "$MODELS_ROOT/ollama" ./volumes/pgvector ./volumes/qdrant ./volumes/documentos ./volumes/sinteticos
 if [ -e ./volumes/ollama ] && [ ! -L ./volumes/ollama ]; then
   echo "ERROR: ./volumes/ollama existe y no es un enlace. Muévelo o bórralo." >&2
   exit 1

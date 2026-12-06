@@ -69,3 +69,5 @@ services:
     volumes:
       - ./scripts:/app/scripts:ro
       - ./volumes/documentos:/app/documentos
+      - ./volumes/sinteticos:/app/sinteticos
+      - ./config/sinteticos:/app/config/sinteticos:ro
