@@ -13,11 +13,12 @@ Los datos son ficticios y deterministas, los mismos que en el ejemplo 61.
   SQL estándar ─►│ Trino 484 (capa de virtualización) │
                  └────────────┬───────────────┬────────┘
                    catálogo   │               │   catálogo
-                   "ventas"   ▼               ▼   "logistica"
+                   "tributos" ▼               ▼   "urbanismo"
           ┌──────────────────────┐   ┌──────────────────────┐
           │ PostgreSQL 19        │   │ MySQL 8.4            │
-          │ dominio ventas       │   │ dominio logística    │
-          │ clientes, pedidos    │   │ envios               │
+          │ dominio tributos     │   │ dominio urbanismo    │
+          │ contribuyentes,      │   │ expedientes          │
+          │ liquidaciones        │   │                      │
           └──────────────────────┘   └──────────────────────┘
 ```
 
@@ -29,8 +30,8 @@ Trino no guarda datos: traduce cada consulta a SQL del motor de origen y une los
 
 | Servicio | Perfil | Función | Puertos publicados | Script de arranque |
 |---|---|---|---|---|
-| `ventas_postgres` | Predeterminado | Fuente del catálogo `ventas` | `5438` | `./01_launch.sh` |
-| `logistica_mysql` | Predeterminado | Fuente del catálogo `logistica` | `3318` | `./01_launch.sh` |
+| `tributos_postgres` | Predeterminado | Fuente del catálogo `tributos` | `5438` | `./01_launch.sh` |
+| `urbanismo_mysql` | Predeterminado | Fuente del catálogo `urbanismo` | `3318` | `./01_launch.sh` |
 | `trino` | Predeterminado | Capa de virtualización (interfaz web y SQL) | `8088` | `./01_launch.sh` |
 
 ---
@@ -44,19 +45,19 @@ Trino no guarda datos: traduce cada consulta a SQL del motor de origen y une los
 | `./02_ps.sh` | Estado de los servicios. |
 | `./03_logs.sh [servicio]` | Logs en vivo. |
 | `./04_catalogos.sh` | Descubrimiento: catálogos y tablas que Trino ve en cada fuente. |
-| `./05_consultas.sh` | Consulta federada: une ventas y logística en una sola SQL. |
-| `./06_simular_cambio_dominio.sh` | Inserta 30 envíos en MySQL y muestra que Trino los ve de inmediato. |
+| `./05_consultas.sh` | Consulta federada: une tributos y urbanismo en una sola SQL. |
+| `./06_simular_cambio_dominio.sh` | Inserta 30 expedientes en MySQL y muestra que Trino los ve de inmediato. |
 | `./20_destroy.sh` | Elimina contenedores, volúmenes y `volumes/`. |
 
 ### Ficheros específicos del ejemplo
 
 | Fichero | Función |
 |---|---|
-| `config/catalog/ventas.properties` | Catálogo de Trino para PostgreSQL. |
-| `config/catalog/logistica.properties` | Catálogo de Trino para MySQL. |
+| `config/catalog/tributos.properties` | Catálogo de Trino para PostgreSQL. |
+| `config/catalog/urbanismo.properties` | Catálogo de Trino para MySQL. |
 | `scripts/consultas_federadas.sql` | La consulta que une los dos dominios. |
-| `scripts/cambio_logistica.sql` | Actividad nueva en el origen de logística. |
-| `config/ventas/01_ventas.sql` y `config/logistica/01_logistica.sql` | Datos de las fuentes (los mismos que en el ejemplo 61). |
+| `scripts/cambio_urbanismo.sql` | Actividad nueva en el origen de urbanismo. |
+| `config/tributos/01_tributos.sql` y `config/urbanismo/01_urbanismo.sql` | Datos de las fuentes (los mismos que en el ejemplo 61). |
 
 ---
 
@@ -65,8 +66,8 @@ Trino no guarda datos: traduce cada consulta a SQL del motor de origen y une los
 | Servicio | Dirección |
 |---|---|
 | Interfaz web de Trino | `http://localhost:8088` |
-| PostgreSQL (fuente ventas) | `localhost:5438`, base `ventas`, usuario `ventas`, contraseña `ventas` |
-| MySQL (fuente logística) | `localhost:3318`, base `logistica`, usuario `etl`, contraseña `etl` |
+| PostgreSQL (fuente tributos) | `localhost:5438`, base `tributos`, usuario `tributos`, contraseña `tributos` |
+| MySQL (fuente urbanismo) | `localhost:3318`, base `urbanismo`, usuario `etl`, contraseña `etl` |
 
 Trino no pide autenticación en este laboratorio.
 

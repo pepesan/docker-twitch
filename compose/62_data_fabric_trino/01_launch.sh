@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 
 ./00_init.sh
 
-docker compose -p data_fabric up -d --wait ventas_postgres logistica_mysql
+docker compose -p data_fabric up -d --wait tributos_postgres urbanismo_mysql
 docker compose -p data_fabric up -d trino
 
 echo "==> Esperando a que Trino acepte consultas..."
@@ -25,6 +25,6 @@ done
 
 echo
 echo "Interfaz web de Trino: http://localhost:8088"
-echo "Ventas (PostgreSQL):    localhost:5438  usuario ventas / ventas"
-echo "Logística (MySQL):      localhost:3318  usuario etl / etl"
+echo "Tributos (PostgreSQL):    localhost:5438  usuario tributos / tributos"
+echo "Urbanismo (MySQL):      localhost:3318  usuario etl / etl"
 echo "Consultas: ./04_catalogos.sh  ./05_consultas.sh  ./06_simular_cambio_dominio.sh"

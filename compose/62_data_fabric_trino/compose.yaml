@@ -1,38 +1,38 @@
 services:
-  # Fuente 1: dominio VENTAS en PostgreSQL
-  ventas_postgres:
+  # Fuente 1: dominio TRIBUTOS en PostgreSQL
+  tributos_postgres:
     image: postgres:19.0
-    container_name: fabric_ventas_postgres
+    container_name: fabric_tributos_postgres
     environment:
-      POSTGRES_USER: ventas
-      POSTGRES_PASSWORD: ventas
-      POSTGRES_DB: ventas
+      POSTGRES_USER: tributos
+      POSTGRES_PASSWORD: tributos
+      POSTGRES_DB: tributos
     ports:
       - 5438:5432
     volumes:
-      - ./volumes/ventas:/var/lib/postgresql
-      - ./config/ventas:/docker-entrypoint-initdb.d:ro
+      - ./volumes/tributos:/var/lib/postgresql
+      - ./config/tributos:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ventas -d ventas"]
+      test: ["CMD-SHELL", "pg_isready -U tributos -d tributos"]
       interval: 5s
       timeout: 5s
       retries: 40
       start_period: 10s
 
-  # Fuente 2: dominio LOGÍSTICA en MySQL
-  logistica_mysql:
+  # Fuente 2: dominio URBANISMO en MySQL
+  urbanismo_mysql:
     image: mysql:8.4.13
-    container_name: fabric_logistica_mysql
+    container_name: fabric_urbanismo_mysql
     environment:
       MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: logistica
+      MYSQL_DATABASE: urbanismo
       MYSQL_USER: etl
       MYSQL_PASSWORD: etl
     ports:
       - 3318:3306
     volumes:
-      - ./volumes/logistica:/var/lib/mysql
-      - ./config/logistica:/docker-entrypoint-initdb.d:ro
+      - ./volumes/urbanismo:/var/lib/mysql
+      - ./config/urbanismo:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 5s
@@ -50,5 +50,5 @@ services:
       - ./config/catalog:/etc/trino/catalog:ro
       - ./scripts:/app/scripts:ro
     depends_on:
-      - ventas_postgres
-      - logistica_mysql
+      - tributos_postgres
+      - urbanismo_mysql
