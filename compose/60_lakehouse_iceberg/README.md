@@ -1,0 +1,98 @@
+# Lakehouse con Apache Iceberg: bronze, silver y gold sobre Spark
+
+Laboratorio de la arquitectura **lakehouse**: los datos se guardan como ficheros Parquet, y una capa de tablas **Apache Iceberg** añade lo que un data warehouse ofrece: transacciones, esquema versionado, instantáneas (*snapshots*) y viajes en el tiempo. Todo lo procesa **Apache Spark 4.1.4** en un contenedor efímero.
+
+Todo se ejecuta en **CPU**. Los datos son ficticios y deterministas: los resultados son siempre los mismos.
+
+---
+
+## Arquitectura
+
+```
+ficheros CSV (raw)  ──►  bronze (tal cual llega)  ──►  silver (tipos y MERGE)  ──►  gold (agregados)
+                                                              │
+                                                              ▼
+                                              Iceberg: metadatos + Parquet
+                                              (catálogo Hadoop en ./volumes/warehouse)
+```
+
+Las tres capas (bronze, silver y gold) son namespaces del mismo catálogo Iceberg. El catálogo es de tipo Hadoop: guarda los metadatos en el propio sistema de ficheros, sin servicio externo.
+
+---
+
+## Servicios de Docker Compose
+
+| Servicio | Perfil | Función | Puertos publicados | Script de arranque |
+|---|---|---|---|---|
+| `spark` | `jobs` | Imagen con Spark 4.1.4, Java 21 y el runtime de Iceberg 1.12.0. Se ejecuta bajo demanda y termina | Ninguno | `./01_launch.sh`, `./04_cargar_lakehouse.sh`, `./05_consultas.sh` |
+
+No hay servicios permanentes: cada paso lanza un contenedor con `docker compose run` y lo elimina al terminar.
+
+Los datos se guardan en `./volumes/raw` (ficheros de origen) y `./volumes/warehouse` (tablas Iceberg). Son directorios locales del proyecto, no bases de datos.
+
+---
+
+## Scripts
+
+| Script | Función |
+|---|---|
+| `./00_init.sh` | Crea `volumes/raw` y `volumes/warehouse`. Es idempotente. |
+| `./01_launch.sh` | Prepara los directorios, construye la imagen, genera los ficheros de origen y construye el lakehouse. |
+| `./02_ps.sh` | Lista las tablas del catálogo y las instantáneas de `silver.pedidos`. |
+| `./03_logs.sh` | Muestra el árbol de ficheros del warehouse (metadatos y Parquet por tabla). |
+| `./04_cargar_lakehouse.sh` | Solo reconstruye el lakehouse, sin regenerar los ficheros de origen. |
+| `./05_consultas.sh` | Ejecuta `scripts/consultas_lakehouse.sql` sobre el catálogo. |
+| `./20_destroy.sh` | Elimina contenedores y datos (`volumes/`). La imagen queda. |
+
+### Ficheros específicos del ejemplo
+
+| Fichero | Función |
+|---|---|
+| `scripts/generar_datos.py` | Genera los CSV de origen: el maestro de clientes, 300 pedidos del día 1 y 40 filas del día 2 (20 cambios y 20 pedidos nuevos). |
+| `scripts/lakehouse_iceberg.py` | Pipeline Spark: carga bronze, tipos en silver, evolución de esquema, MERGE y viaje en el tiempo. |
+| `scripts/consultas_lakehouse.sql` | Consultas sobre la capa gold, las instantáneas, los ficheros de `silver.pedidos` y el esquema. |
+| `config/spark-defaults.conf` | Configura el catálogo `lh` (Iceberg, tipo Hadoop, `file:///warehouse`). |
+| `Dockerfile` | Imagen oficial `spark:4.1.4-scala2.13-java21-python3-ubuntu` con el runtime de Iceberg 1.12.0, verificado por SHA-1. |
+
+---
+
+## Puesta en marcha
+
+```bash
+./01_launch.sh      # construye, genera datos y construye el lakehouse
+./05_consultas.sh   # consultas sobre gold y sobre las instantáneas
+./03_logs.sh        # árbol de ficheros del warehouse
+./20_destroy.sh     # limpieza
+```
+
+La primera ejecución descarga la imagen base de Spark y construye la imagen del laboratorio.
+
+---
+
+## Qué demuestra el pipeline
+
+1. **Carga inicial (CTAS):** `bronze` guarda los CSV tal cual llegan; `silver` los convierte a tipos correctos.
+2. **Evolución de esquema:** `ALTER TABLE ... ADD COLUMN` añade la columna `canal` sin reescribir los datos.
+3. **Carga incremental con MERGE:** actualiza los pedidos que ya existen e inserta los nuevos. Cada escritura crea una instantánea.
+4. **Viaje en el tiempo:** `VERSION AS OF` lee `silver.pedidos` tal como estaba antes del MERGE.
+
+Las instantáneas y los ficheros de cada tabla se ven con `./02_ps.sh` y con `scripts/consultas_lakehouse.sql`.
+
+---
+
+## Conceptos que demuestra
+
+- **Formato abierto:** los datos están en Parquet. Cualquier motor que entienda Iceberg puede leerlos.
+- **Capas bronze, silver y gold:** cada capa guarda el dato en un estado más limpio o más agregado. Bronze conserva el origen.
+- **Esquema versionado:** Iceberg registra los cambios de esquema sin reescribir los ficheros de datos.
+- **Instantáneas:** cada escritura crea una versión consultable. Así se audita qué se cargó y cuándo.
+- **Catálogo:** el catálogo dice qué tablas existen y dónde están sus metadatos. Aquí es un catálogo Hadoop local; en producción suele ser un servicio (REST, Hive o similar).
+
+---
+
+## Problemas conocidos
+
+- El catálogo Hadoop es local y de un solo escritor. No sirve para varios motores escribiendo a la vez; para eso se usa un catálogo REST como el del ejemplo `63`.
+- El laboratorio no incluye compactación de ficheros pequeños ni expiración de instantáneas. Con muchas cargas, `silver.pedidos.files` crece.
+- Si `./04_cargar_lakehouse.sh` se ejecuta sin haber lanzado antes `./01_launch.sh`, faltan los CSV de origen en `volumes/raw` y el pipeline falla.
+- El primer `docker compose run` con `--build` tarda por la descarga de la imagen base.

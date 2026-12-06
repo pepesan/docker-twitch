@@ -9,15 +9,6 @@
     ]
   },
   {
-    "id": "devoluciones_cosmeticos",
-    "tema": "Cosméticos dañados en el envío",
-    "hechos": [
-      "Los cosméticos abiertos no se cambian por otro producto, salvo defecto de fabricación.",
-      "Si el producto llega dañado, el cliente tiene 72 horas para avisar con una foto.",
-      "La sustitución del producto dañado se envía sin coste."
-    ]
-  },
-  {
     "id": "envios_express",
     "tema": "Envío express",
     "hechos": [

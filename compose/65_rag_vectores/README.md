@@ -61,7 +61,7 @@ Los modelos se guardan fuera de `/home`, en la carpeta que indica `MODELS_ROOT` 
 | `scripts/rag.py` | Trocea los documentos, pide los embeddings a Ollama, guarda en pgvector o Qdrant y consulta. Comandos: `ingesta`, `consulta "<pregunta>" [pgvector\|qdrant]` y `demo`. |
 | `config/documentos/*.md` | Documentos reales de ejemplo: devoluciones, envíos, garantías y programa de fidelidad. |
 | `config/actualizacion/politica_devoluciones_v2.md` | Versión nueva de la política de devoluciones (45 días), usada por `06_simular_actualizacion.sh`. |
-| `config/sinteticos/especificaciones.json` | Cuatro especificaciones (tema y hechos) de los documentos sintéticos. |
+| `config/sinteticos/especificaciones.json` | Tres especificaciones (tema y hechos) de los documentos sintéticos. |
 | `scripts/generar_sinteticos.py` | Pide al modelo local una ficha por especificación, comprueba las cifras y los marcadores frente a los hechos y guarda las que pasan. |
 | `Dockerfile.rag` y `requirements.txt` | Imagen del cliente Python (psycopg 3.3.9). |
 
@@ -69,7 +69,7 @@ Los modelos se guardan fuera de `/home`, en la carpeta que indica `MODELS_ROOT` 
 
 ## Documentos sintéticos
 
-Los documentos reales de `config/documentos/` son pocos. Para tener un corpus algo mayor sin escribir más a mano, `04_ingesta.sh` genera cuatro documentos sintéticos con `llama3.2:1b`, uno por cada especificación de `config/sinteticos/especificaciones.json`:
+Los documentos reales de `config/documentos/` son pocos. Para tener un corpus algo mayor sin escribir más a mano, `04_ingesta.sh` genera tres documentos sintéticos con `llama3.2:1b`, uno por cada especificación de `config/sinteticos/especificaciones.json`:
 
 - Cada especificación tiene un tema (por ejemplo, «Recogida en tienda») y una lista de hechos con cifras (plazos, importes, puntos).
 - El modelo recibe los hechos en un prompt de ficha de ayuda y redacta el texto.
@@ -84,7 +84,7 @@ Los sintéticos se guardan en `volumes/sinteticos` y `rag.py` los trocea y los i
 - En `fidelidad_resenas` el modelo inventó una penalización («restarán 20 puntos») y suspensiones de cuenta. También se quitó del corpus.
 - En `envios_express` el modelo dejó un marcador («[insertar código de producto]») y frases que no estaban en los hechos. Ahora el script rechaza los marcadores y las cifras ajenas, y el documento regenerado sí es correcto.
 - Una frase como «un documento de identidad» en los hechos hacía que el modelo se negara a escribir la ficha de recogida. Se cambió por «acreditar la identidad».
-- El tema «Devoluciones de cosméticos» hacía que la pregunta de devoluciones recuperara ese documento en lugar de la política real, y la respuesta citaba el plazo de 72 horas. Se cambió el tema por «Cosméticos dañados en el envío» y los hechos de devoluciones de libros para que no hablen del plazo de devolución. Un tema de sintético no debe repetir el concepto de la pregunta de demostración.
+- Un sintético sobre cosméticos con un plazo de 72 horas compitió con la política de devoluciones en la demostración de actualización: tras cambiar la política a 45 días, la respuesta citaba el sintético. Se quitó la especificación. Un sintético no debe tratar el mismo concepto que la pregunta de demostración.
 
 Por eso los documentos sintéticos son material para practicar la ingesta y la recuperación, no una fuente de datos fiables. Si se quiere usar un corpus sintético para evaluar un RAG, hay que revisarlo a mano antes.
 
