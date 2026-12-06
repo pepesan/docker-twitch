@@ -1,8 +1,8 @@
 """Pipeline del lakehouse híbrido: bronze, silver y gold en Iceberg sobre Garage.
 
 Fuentes:
-  - por lotes: clientes y pedidos de tienda (CSV en $LANDING_DIR/batch).
-  - streaming (micro-lotes): eventos de pedidos web leídos del fichero que
+  - por lotes: contribuyentes y pagos de ventanilla (CSV en $LANDING_DIR/batch).
+  - streaming (micro-lotes): eventos de pagos web leídos del fichero que
     vuelca 06_consumir_kafka.sh desde el topic de Kafka.
 
 El catálogo es Nessie (API REST de Iceberg). Las tablas se escriben en el bucket
@@ -53,16 +53,16 @@ def main():
     for ns in ("bronze", "silver", "gold"):
         spark.sql(f"CREATE NAMESPACE IF NOT EXISTS lh.{ns}")
 
-    paso("2. Bronze por lotes: clientes del CRM y pedidos de tienda")
+    paso("2. Bronze por lotes: contribuyentes del padrón y pagos de ventanilla")
     lote = spark.read.option("header", True)
-    lote.csv(f"{LANDING}/batch/clientes.csv").writeTo("lh.bronze.clientes") \
+    lote.csv(f"{LANDING}/batch/contribuyentes.csv").writeTo("lh.bronze.contribuyentes") \
         .using("iceberg").createOrReplace()
-    lote.csv(f"{LANDING}/batch/pedidos_tienda.csv").writeTo("lh.bronze.pedidos_tienda") \
+    lote.csv(f"{LANDING}/batch/pagos_ventanilla.csv").writeTo("lh.bronze.pagos_ventanilla") \
         .using("iceberg").createOrReplace()
 
     paso("3. Bronze streaming: eventos web, carga incremental con MERGE por event_id")
     # Kafka puede traer el mismo evento varias veces: se deduplica la fuente antes del MERGE
-    eventos = spark.read.json(f"{LANDING}/eventos/pedidos_web.jsonl").dropDuplicates(["event_id"])
+    eventos = spark.read.json(f"{LANDING}/eventos/pagos_web.jsonl").dropDuplicates(["event_id"])
     eventos.createOrReplaceTempView("eventos_nuevos")
     ya_existia = existe(spark, "lh.bronze.eventos_web")
     print("Tabla bronze.eventos_web existente antes de cargar:", ya_existia)
@@ -78,50 +78,50 @@ def main():
 
     paso("4. Silver: tipos correctos y canal")
     spark.sql("""
-        CREATE OR REPLACE TABLE lh.silver.clientes USING iceberg AS
-        SELECT CAST(cliente_id AS INT) AS cliente_id, nombre, region
-        FROM lh.bronze.clientes
+        CREATE OR REPLACE TABLE lh.silver.contribuyentes USING iceberg AS
+        SELECT CAST(contribuyente_id AS INT) AS contribuyente_id, nombre, distrito
+        FROM lh.bronze.contribuyentes
     """)
     spark.sql("""
-        CREATE OR REPLACE TABLE lh.silver.pedidos USING iceberg AS
-        SELECT CAST(p.pedido_id AS STRING) AS pedido_id,
-               CAST(p.cliente_id AS INT) AS cliente_id,
+        CREATE OR REPLACE TABLE lh.silver.pagos USING iceberg AS
+        SELECT CAST(p.pago_id AS STRING) AS pago_id,
+               CAST(p.contribuyente_id AS INT) AS contribuyente_id,
                CAST(p.fecha AS DATE) AS fecha,
                CAST(p.importe AS DECIMAL(10,2)) AS importe,
-               'tienda' AS canal
-        FROM lh.bronze.pedidos_tienda p
+               'ventanilla' AS canal
+        FROM lh.bronze.pagos_ventanilla p
         UNION ALL
-        SELECT e.event_id AS pedido_id,
-               CAST(e.cliente_id AS INT) AS cliente_id,
+        SELECT e.event_id AS pago_id,
+               CAST(e.contribuyente_id AS INT) AS contribuyente_id,
                CAST(e.fecha AS DATE) AS fecha,
                CAST(e.importe AS DECIMAL(10,2)) AS importe,
                'web' AS canal
         FROM lh.bronze.eventos_web e
     """)
-    print("Pedidos en silver:", spark.table("lh.silver.pedidos").count())
+    print("Pagos en silver:", spark.table("lh.silver.pagos").count())
 
-    paso("5. Gold: ventas diarias por región y canal")
+    paso("5. Gold: recaudación diaria por distrito y canal")
     spark.sql("""
-        CREATE OR REPLACE TABLE lh.gold.ventas_diarias USING iceberg AS
-        SELECT p.fecha, c.region, p.canal,
-               COUNT(*) AS pedidos,
+        CREATE OR REPLACE TABLE lh.gold.recaudacion_diaria USING iceberg AS
+        SELECT p.fecha, c.distrito, p.canal,
+               COUNT(*) AS pagos,
                SUM(p.importe) AS importe_total
-        FROM lh.silver.pedidos p
-        JOIN lh.silver.clientes c ON c.cliente_id = p.cliente_id
-        GROUP BY p.fecha, c.region, p.canal
+        FROM lh.silver.pagos p
+        JOIN lh.silver.contribuyentes c ON c.contribuyente_id = p.contribuyente_id
+        GROUP BY p.fecha, c.distrito, p.canal
     """)
-    gold = spark.table("lh.gold.ventas_diarias")
+    gold = spark.table("lh.gold.recaudacion_diaria")
     print("Filas en gold:", gold.count())
 
     paso("6. Exportación de gold a CSV para el data warehouse")
     EXPORT.mkdir(parents=True, exist_ok=True)
-    filas = gold.orderBy("fecha", "region", "canal").collect()
-    with open(EXPORT / "ventas_diarias.csv", "w", newline="", encoding="utf-8") as f:
+    filas = gold.orderBy("fecha", "distrito", "canal").collect()
+    with open(EXPORT / "recaudacion_diaria.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["fecha", "region", "canal", "pedidos", "importe_total"])
+        w.writerow(["fecha", "distrito", "canal", "pagos", "importe_total"])
         for r in filas:
-            w.writerow([r["fecha"], r["region"], r["canal"], r["pedidos"], r["importe_total"]])
-    print(f"Exportadas {len(filas)} filas a {EXPORT / 'ventas_diarias.csv'}")
+            w.writerow([r["fecha"], r["distrito"], r["canal"], r["pagos"], r["importe_total"]])
+    print(f"Exportadas {len(filas)} filas a {EXPORT / 'recaudacion_diaria.csv'}")
 
     paso("7. Instantánea vigente de la tabla de eventos")
     spark.sql("SELECT COUNT(*) AS instantaneas FROM lh.bronze.eventos_web.snapshots").show()

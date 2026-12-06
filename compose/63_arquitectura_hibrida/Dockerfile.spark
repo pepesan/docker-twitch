@@ -7,7 +7,7 @@ USER root
 ADD https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-spark-runtime-4.1_2.13/1.12.0/iceberg-spark-runtime-4.1_2.13-1.12.0.jar /opt/spark/jars/
 RUN echo "9e395e373a9a99643bf413ca1f74fa0c034887b4  /opt/spark/jars/iceberg-spark-runtime-4.1_2.13-1.12.0.jar" | sha1sum -c -
 
-# Cliente S3 de Iceberg (FileIO) para escribir en Garage
+# Contribuyente S3 de Iceberg (FileIO) para escribir en Garage
 ADD https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-aws-bundle/1.12.0/iceberg-aws-bundle-1.12.0.jar /opt/spark/jars/
 RUN echo "64d5012217035a60924feb633636b744d318eb0a  /opt/spark/jars/iceberg-aws-bundle-1.12.0.jar" | sha1sum -c -
 

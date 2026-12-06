@@ -1,4 +1,4 @@
-"""Genera eventos de pedidos web en JSON Lines, uno por línea, para enviarlos a Kafka.
+"""Genera eventos de pagos web en JSON Lines, uno por línea, para enviarlos a Kafka.
 
 Uso: generar_eventos.py <primer_indice> <cantidad>
 El índice define el event_id, así que volver a enviar el mismo rango no duplica eventos
@@ -16,7 +16,7 @@ def main():
     for i in range(inicio, inicio + cantidad):
         evento = {
             "event_id": f"web-{i:06d}",
-            "cliente_id": ((i * 11) % 30) + 1,
+            "contribuyente_id": ((i * 11) % 30) + 1,
             "fecha": (base + timedelta(days=(i * 17) % 120)).isoformat(),
             "importe": round(15 + (i * 53) % 420 + 0.5, 2),
         }

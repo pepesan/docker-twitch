@@ -74,14 +74,14 @@ services:
     ports:
       - "5443:5432"
     environment:
-      POSTGRES_DB: dw_ventas
+      POSTGRES_DB: dw_ayuntamiento
       POSTGRES_USER: dw
       POSTGRES_PASSWORD: dw
     volumes:
       - ./volumes/postgres:/var/lib/postgresql
       - ./config/postgres:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U dw -d dw_ventas"]
+      test: ["CMD-SHELL", "pg_isready -U dw -d dw_ayuntamiento"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -105,11 +105,11 @@ services:
       GARAGE_ENDPOINT: http://garage:3900
       NESSIE_URI: http://nessie:19120/iceberg
       KAFKA_BOOTSTRAP: kafka:29092
-      KAFKA_TOPIC: pedidos_web
+      KAFKA_TOPIC: pagos_web
       LANDING_DIR: /landing
       DW_HOST: dw_postgres
       DW_PORT: "5432"
-      DW_DB: dw_ventas
+      DW_DB: dw_ayuntamiento
       DW_USER: dw
       DW_PASSWORD: dw
     volumes:

@@ -1,6 +1,6 @@
 # Arquitectura híbrida: lago, streaming y data warehouse
 
-Laboratorio de una arquitectura **híbrida**: un **lakehouse** (datos en ficheros abiertos sobre almacenamiento de objetos, con tablas Iceberg), un **flujo de eventos** (Kafka) y un **data warehouse** (PostgreSQL) que recibe la capa de servicio. Los datos llegan por lotes (CRM y tienda) y por eventos (pedidos web), se combinan en el lago y se exportan al DW para el análisis.
+Laboratorio de una arquitectura **híbrida**: un **lakehouse** (datos en ficheros abiertos sobre almacenamiento de objetos, con tablas Iceberg), un **flujo de eventos** (Kafka) y un **data warehouse** (PostgreSQL) que recibe la capa de servicio. Los datos llegan por lotes (CRM y ventanilla) y por eventos (pagos web), se combinan en el lago y se exportan al DW para el análisis.
 
 Todo se ejecuta en **CPU**. Los datos son ficticios y deterministas: los resultados son siempre los mismos.
 
@@ -9,8 +9,8 @@ Todo se ejecuta en **CPU**. Los datos son ficticios y deterministas: los resulta
 ## Arquitectura
 
 ```
-Lotes (CRM, tienda)                 Streaming (pedidos web)
-generar_batch.py ─► CSV             generar_eventos.py ─► Kafka (topic pedidos_web)
+Lotes (padrón, ventanilla)                 Streaming (pagos web)
+generar_batch.py ─► CSV             generar_eventos.py ─► Kafka (topic pagos_web)
         │                                                        │ kafka-console-consumer
         ▼                                                        ▼
   ┌─────────────────────── Lakehouse ───────────────────────────────────────────┐
@@ -20,12 +20,12 @@ generar_batch.py ─► CSV             generar_eventos.py ─► Kafka (topic p
   └─────────────────────────────────────────────┬───────────────────────────────┘
                                                 │ export CSV de gold
                                                 ▼
-                                   PostgreSQL 19: dw_ventas (dw.fact_ventas_diarias)
+                                   PostgreSQL 19: dw_ayuntamiento (dw.fact_recaudacion_diaria)
 ```
 
 - **Bronze:** datos tal cual llegan. Los eventos web se cargan con MERGE por `event_id`, así que re-enviar un evento no lo duplica.
-- **Silver:** tipos correctos, clientes y pedidos de tienda y web unificados con su canal.
-- **Gold:** ventas diarias por fecha, región y canal.
+- **Silver:** tipos correctos, contribuyentes y pagos de ventanilla y web unificados con su canal.
+- **Gold:** recaudación diaria por fecha, distrito y canal.
 
 ---
 
@@ -49,9 +49,9 @@ generar_batch.py ─► CSV             generar_eventos.py ─► Kafka (topic p
 | `./01_launch.sh` | Arranca todo, prepara Garage, genera datos, envía eventos, ejecuta el lakehouse y carga el DW. |
 | `./02_ps.sh` | Estado de los contenedores. |
 | `./03_logs.sh [servicio]` | Logs en vivo. |
-| `./04_generar_batch.sh` | Genera las fuentes por lotes (clientes y pedidos de tienda). |
-| `./05_productor_kafka.sh [inicio] [cantidad]` | Envía eventos web al topic `pedidos_web` (por defecto, 200 desde el índice 0). |
-| `./06_consumir_kafka.sh` | Vuelca el topic a `volumes/landing/eventos/pedidos_web.jsonl`. |
+| `./04_generar_batch.sh` | Genera las fuentes por lotes (contribuyentes y pagos de ventanilla). |
+| `./05_productor_kafka.sh [inicio] [cantidad]` | Envía eventos web al topic `pagos_web` (por defecto, 200 desde el índice 0). |
+| `./06_consumir_kafka.sh` | Vuelca el topic a `volumes/landing/eventos/pagos_web.jsonl`. |
 | `./07_lakehouse_hibrido.sh` | Pipeline Spark: bronze, silver, gold y exportación a CSV. |
 | `./08_cargar_dw.sh` | Carga completa de gold en el DW dentro de una transacción. |
 | `./09_consultas.sh` | Consultas analíticas sobre el DW. |
@@ -64,12 +64,12 @@ generar_batch.py ─► CSV             generar_eventos.py ─► Kafka (topic p
 | Fichero | Función |
 |---|---|
 | `scripts/garage_setup.sh` | Layout de un nodo, clave de laboratorio y bucket `lakehouse`. |
-| `scripts/generar_batch.py` | Clientes (30) y pedidos de tienda (200) en CSV. |
+| `scripts/generar_batch.py` | Contribuyentes (30) y pagos de ventanilla (200) en CSV. |
 | `scripts/generar_eventos.py` | Eventos web en JSON Lines, uno por línea. |
 | `scripts/lakehouse_hibrido.py` | Pipeline bronze, silver y gold con Iceberg, MERGE y exportación. |
 | `scripts/cargar_dw.py` | Carga de gold en PostgreSQL (psycopg). |
 | `scripts/historial_snapshots.py` | Lectura de la instantánea vigente de cada tabla. |
-| `scripts/consultas_dw.sql` | Consultas analíticas sobre `dw.fact_ventas_diarias`. |
+| `scripts/consultas_dw.sql` | Consultas analíticas sobre `dw.fact_recaudacion_diaria`. |
 | `config/garage/garage.toml.tpl` | Plantilla de configuración de Garage. |
 | `config/postgres/01_dw_schema.sql` | Esquema del DW. Se ejecuta en el primer arranque. |
 | `Dockerfile.spark` | Spark 4.1.4 con Iceberg 1.12.0 (runtime y bundle AWS, verificados por SHA-1) y uv. |
@@ -83,8 +83,8 @@ generar_batch.py ─► CSV             generar_eventos.py ─► Kafka (topic p
 |---|---|
 | Garage (API S3) | `http://localhost:3920`, bucket `lakehouse`, clave en `.env` (`GARAGE_KEY_ID`) |
 | Nessie (catálogo REST) | `http://localhost:19120/iceberg/v1/config?warehouse=lab` |
-| Kafka | `localhost:9092`, topic `pedidos_web` |
-| PostgreSQL (DW) | `localhost:5443`, base `dw_ventas`, usuario `dw`, contraseña `dw` |
+| Kafka | `localhost:9092`, topic `pagos_web` |
+| PostgreSQL (DW) | `localhost:5443`, base `dw_ayuntamiento`, usuario `dw`, contraseña `dw` |
 
 Desde la red de Compose los hosts son `garage:3900`, `nessie:19120`, `kafka:29092` y `dw_postgres:5432`.
 
@@ -102,7 +102,7 @@ Las credenciales son las predeterminadas del laboratorio. Las credenciales de Ga
 ./20_destroy.sh                   # limpieza completa
 ```
 
-Resultado esperado tras `01_launch.sh`: 200 eventos en bronze, 400 pedidos en silver, 210 filas en gold y 400 pedidos en el DW (importe total 86.420,00). Tras `10_simular_eventos_nuevos.sh` (50 eventos nuevos, del 250 al 299): 250 eventos en bronze, 450 pedidos en silver y 450 pedidos en el DW (importe total 98.100,00). Las filas de gold siguen en 210 en esta ejecución.
+Resultado esperado tras `01_launch.sh`: 200 eventos en bronze, 400 pagos en silver, 210 filas en gold y 400 pagos en el DW (importe total 86.420,00). Tras `10_simular_eventos_nuevos.sh` (50 eventos nuevos, del 250 al 299): 250 eventos en bronze, 450 pagos en silver y 450 pagos en el DW (importe total 98.100,00). Las filas de gold siguen en 210 en esta ejecución.
 
 ---
 

@@ -13,7 +13,7 @@ LANDING = Path(os.environ.get("LANDING_DIR", "/landing"))
 
 
 def main():
-    fichero = LANDING / "export" / "ventas_diarias.csv"
+    fichero = LANDING / "export" / "recaudacion_diaria.csv"
     with open(fichero, encoding="utf-8") as f:
         filas = list(csv.DictReader(f))
 
@@ -24,17 +24,17 @@ def main():
     )
     with conexion:
         with conexion.cursor() as cur:
-            cur.execute("TRUNCATE dw.fact_ventas_diarias")
+            cur.execute("TRUNCATE dw.fact_recaudacion_diaria")
             cur.executemany(
-                "INSERT INTO dw.fact_ventas_diarias "
-                "(fecha, region, canal, pedidos, importe_total) VALUES (%s, %s, %s, %s, %s)",
-                [(r["fecha"], r["region"], r["canal"], int(r["pedidos"]), r["importe_total"])
+                "INSERT INTO dw.fact_recaudacion_diaria "
+                "(fecha, distrito, canal, pagos, importe_total) VALUES (%s, %s, %s, %s, %s)",
+                [(r["fecha"], r["distrito"], r["canal"], int(r["pagos"]), r["importe_total"])
                  for r in filas],
             )
-            cur.execute("SELECT COUNT(*) FROM dw.fact_ventas_diarias")
+            cur.execute("SELECT COUNT(*) FROM dw.fact_recaudacion_diaria")
             total = cur.fetchone()[0]
     conexion.close()
-    print(f"DW cargado: {total} filas en dw.fact_ventas_diarias")
+    print(f"DW cargado: {total} filas en dw.fact_recaudacion_diaria")
 
 
 if __name__ == "__main__":

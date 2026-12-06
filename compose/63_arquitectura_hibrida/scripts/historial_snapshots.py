@@ -9,7 +9,7 @@ from lakehouse_hibrido import sesion
 def main():
     spark = sesion()
     spark.sparkContext.setLogLevel("ERROR")
-    for tabla in ("bronze.eventos_web", "silver.pedidos", "gold.ventas_diarias"):
+    for tabla in ("bronze.eventos_web", "silver.pagos", "gold.recaudacion_diaria"):
         print(f"\n=== lh.{tabla}")
         spark.sql(f"SELECT committed_at, operation, snapshot_id "
                   f"FROM lh.{tabla}.snapshots ORDER BY committed_at").show(truncate=False)
