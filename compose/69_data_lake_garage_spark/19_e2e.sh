@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prueba de extremo a extremo del ejemplo 69, desde cero:
-#   destruye -> arranca Garage, Garage UI y Spark -> configura el lago -> procesa con Spark
+#   destruye -> arranca Garage, Garage UI y Spark -> ejecuta la solución (08: 04, 05, 06, 07)
 #   -> comprueba resultados e interfaces -> destruye.
 # Registra todo en ./e2e.log. Uso: ./19_e2e.sh
 set -uo pipefail
@@ -17,9 +17,7 @@ check() { local d=$1; shift; if "$@" >/dev/null 2>&1; then echo "[ok] $d"; else 
 
 step "Destruir restos anteriores" ./20_destroy.sh
 step "Arrancar Garage, Garage UI y Spark" ./01_launch.sh
-step "Configurar nodo, clave y bucket" ./04_crear_lago.sh
-step "Subir ventas al lago" ./05_subir_ventas.sh
-step "Procesar con Spark" ./06_procesar_spark.sh
+step "Solución del ejercicio: nodo, clave, bucket, subida, Spark y resumen" ./08_solucion.sh
 check "Garage UI responde" curl -sf -o /dev/null http://localhost:8090/
 check "Spark master responde" curl -sf -o /dev/null http://localhost:8080/
 check "Spark worker responde" curl -sf -o /dev/null http://localhost:8081/

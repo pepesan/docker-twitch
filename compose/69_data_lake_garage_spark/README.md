@@ -43,7 +43,7 @@ ficheros/*.csv ──► aws.sh (AWS CLI en Docker) ──► Garage (bucket dat
 | `./05_subir_ventas.sh` | Sube `ficheros/*.csv` a `s3://data-lake/ventas/`. |
 | `./06_procesar_spark.sh` | Lanza el job `scripts/procesar_ventas.py` en el cluster. |
 | `./07_ver_resumen.sh` | Lista el resumen del bucket y lo lee con Spark. |
-| `./08_solucion.sh` | Solución del ejercicio: ejecuta 05, 06 y 07 en orden. |
+| `./08_solucion.sh` | Solución del ejercicio: ejecuta 04, 05, 06 y 07 en orden. |
 | `./19_e2e.sh` | Prueba completa desde cero (destruye, arranca, procesa, comprueba y destruye). |
 | `./20_destroy.sh` | Para los contenedores y borra `volumes/`. La imagen de Spark queda. |
 | `./aws.sh` | AWS CLI en Docker, con las credenciales de `volumes/garage/practica.env`. |
@@ -52,10 +52,11 @@ ficheros/*.csv ──► aws.sh (AWS CLI en Docker) ──► Garage (bucket dat
 
 ## Ejercicio (unidad 2)
 
-1. Sube los ficheros de ventas al lago (`./05_subir_ventas.sh`).
-2. Procesa con Spark (`./06_procesar_spark.sh`) y busca en Spark UI la aplicación `ventas-por-categoria`.
-3. Comprueba en Garage UI el bucket `data-lake`: las carpetas `ventas` y `resumen`.
-4. Solución: `./08_solucion.sh`.
+1. Prepara el nodo, la clave y el bucket (`./04_crear_lago.sh`).
+2. Sube los ficheros de ventas al lago (`./05_subir_ventas.sh`).
+3. Procesa con Spark (`./06_procesar_spark.sh`) y busca en Spark UI la aplicación `ventas-por-categoria`.
+4. Comprueba en Garage UI el bucket `data-lake`: las carpetas `ventas` y `resumen`.
+5. Solución: `./08_solucion.sh` (ejecuta 04, 05, 06 y 07 en orden).
 
 ---
 
