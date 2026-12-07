@@ -6,14 +6,18 @@ cd "$(dirname "$0")"
 
 ./00_init.sh
 
+echo "==> Levantando el cluster Spark standalone (master y worker)"
+docker compose -p lakehouse_iceberg up -d --build spark-master spark-worker
+
 echo "==> Generando ficheros de origen en ./volumes/raw"
 docker compose -p lakehouse_iceberg --profile jobs run --rm --build spark \
   python3 scripts/generar_datos.py
 
 echo "==> Construyendo el lakehouse con Spark"
 docker compose -p lakehouse_iceberg --profile jobs run --rm spark \
-  /opt/spark/bin/spark-submit /app/scripts/lakehouse_iceberg.py
+  /opt/spark/bin/spark-submit --master spark://spark-master:7077 /app/scripts/lakehouse_iceberg.py
 
 echo
+echo "UI del master Spark (aplicaciones en marcha): http://localhost:8080"
 echo "Lakehouse listo en ./volumes/warehouse"
 echo "Consultas: ./05_consultas.sh"

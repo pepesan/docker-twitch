@@ -3,4 +3,4 @@
 set -e
 cd "$(dirname "$0")"
 docker compose -p lakehouse_iceberg --profile jobs run --rm spark \
-  /opt/spark/bin/spark-sql -f /app/scripts/consultas_lakehouse.sql
+  /opt/spark/bin/spark-sql --master spark://spark-master:7077 -f /app/scripts/consultas_lakehouse.sql

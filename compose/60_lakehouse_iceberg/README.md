@@ -24,9 +24,13 @@ Las tres capas (bronze, silver y gold) son namespaces del mismo catálogo Iceber
 
 | Servicio | Perfil | Función | Puertos publicados | Script de arranque |
 |---|---|---|---|---|
-| `spark` | `jobs` | Imagen con Spark 4.1.4, Java 21 y el runtime de Iceberg 1.12.0. Se ejecuta bajo demanda y termina | Ninguno | `./01_launch.sh`, `./04_cargar_lakehouse.sh`, `./05_consultas.sh` |
+| `spark-master` | (siempre) | Master del cluster Spark standalone. Recibe las aplicaciones y muestra su estado | `8080` (UI web), `7077` (conexión de los trabajos) | `./01_launch.sh` |
+| `spark-worker` | (siempre) | Worker que ejecuta las aplicaciones. Se registra en el master | `8081` (UI web) | `./01_launch.sh` |
+| `spark` | `jobs` | Imagen con Spark 4.1.4, Java 21 y el runtime de Iceberg 1.12.0. Se ejecuta bajo demanda, envía el trabajo al master y termina | Ninguno | `./01_launch.sh`, `./04_cargar_lakehouse.sh`, `./05_consultas.sh` |
 
-No hay servicios permanentes: cada paso lanza un contenedor con `docker compose run` y lo elimina al terminar.
+Los servicios `spark-master` y `spark-worker` quedan levantados. El contenedor `spark` es efímero: cada paso lanza uno con `docker compose run`, el trabajo se ejecuta en el worker y el contenedor se elimina al terminar.
+
+La UI del master (http://localhost:8080) muestra en **Running Applications** las aplicaciones en marcha y en **Completed Applications** las terminadas. La del worker está en http://localhost:8081.
 
 Los datos se guardan en `./volumes/raw` (ficheros de origen) y `./volumes/warehouse` (tablas Iceberg). Son directorios locales del proyecto, no bases de datos.
 
@@ -37,7 +41,7 @@ Los datos se guardan en `./volumes/raw` (ficheros de origen) y `./volumes/wareho
 | Script | Función |
 |---|---|
 | `./00_init.sh` | Crea `volumes/raw` y `volumes/warehouse`. Es idempotente. |
-| `./01_launch.sh` | Prepara los directorios, construye la imagen, genera los ficheros de origen y construye el lakehouse. |
+| `./01_launch.sh` | Prepara los directorios, levanta el master y el worker de Spark, construye la imagen, genera los ficheros de origen y construye el lakehouse. |
 | `./02_ps.sh` | Lista las tablas del catálogo y las instantáneas de `silver.liquidaciones`. |
 | `./03_logs.sh` | Muestra el árbol de ficheros del warehouse (metadatos y Parquet por tabla). |
 | `./04_cargar_lakehouse.sh` | Solo reconstruye el lakehouse, sin regenerar los ficheros de origen. |
