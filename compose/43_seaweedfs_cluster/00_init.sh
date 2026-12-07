@@ -28,7 +28,20 @@ filer_ui_password=$(ossl rand -base64 12 | tr -d '=+/')
 filer_ui_hash=$(docker run --rm alpine:3.21 sh -c "apk add -q --no-cache openssl >/dev/null && openssl passwd -6 '${filer_ui_password}'")
 stats_password=$(ossl rand -base64 12 | tr -d '=+/')
 
-echo "POSTGRES_PASSWORD=${postgres_password}" > .env
+# .env con permisos 600 (no versionado). El umask se limita a este bloque: los
+# ficheros de configuración deben seguir siendo legibles por sus contenedores.
+(
+  umask 077
+  echo "POSTGRES_PASSWORD=${postgres_password}" > .env
+  # Credenciales de las consolas web, guardadas para los scripts del ejemplo
+  # (p. ej. ./21_comprobar_consolas.sh)
+  {
+    echo "FILER_UI_USER=pepesan"
+    echo "FILER_UI_PASSWORD=${filer_ui_password}"
+    echo "STATS_USER=pepesan"
+    echo "STATS_PASSWORD=${stats_password}"
+  } >> .env
+)
 
 python3 - "$postgres_password" "$s3_access_key" "$s3_secret_key" "$filer_ui_hash" "$stats_password" << 'EOF'
 import sys
