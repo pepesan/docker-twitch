@@ -1,0 +1,4 @@
+volumes/
+logs/
+e2e.log
+.env
