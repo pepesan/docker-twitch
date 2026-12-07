@@ -15,7 +15,7 @@ scripts/garage_setup.sh
 
 echo "==> Esperando al catálogo Nessie"
 for _ in $(seq 1 60); do
-  curl -sf -o /dev/null "http://localhost:19120/iceberg/v1/config?warehouse=lab" && break
+  docker run --rm --network hibrida_63_default alpine:3.21 wget -q -O /dev/null "http://nessie:19120/iceberg/v1/config?warehouse=lab" && break
   sleep 2
 done
 

@@ -4,11 +4,13 @@
 set -e
 cd "$(dirname "$0")"
 
-# Credenciales de laboratorio de Garage: se generan una vez en .env (no versionado)
+# Credenciales de laboratorio de Garage: se generan una vez en .env (no versionado).
+# openssl se ejecuta en un contenedor alpine: el host solo necesita Docker.
+ossl() { docker run --rm alpine:3.21 sh -c "apk add -q --no-cache openssl >/dev/null && openssl $*"; }
 if [ ! -f .env ]; then
   {
-    echo "GARAGE_KEY_ID=GK$(openssl rand -hex 12)"
-    echo "GARAGE_KEY_SECRET=$(openssl rand -hex 32)"
+    echo "GARAGE_KEY_ID=GK$(ossl rand -hex 12)"
+    echo "GARAGE_KEY_SECRET=$(ossl rand -hex 32)"
     echo "GARAGE_BUCKET=lakehouse"
   } > .env
   echo "Creado .env con credenciales de laboratorio"
@@ -18,8 +20,8 @@ mkdir -p volumes/garage/meta volumes/garage/data volumes/landing/batch \
          volumes/landing/eventos volumes/landing/export volumes/postgres volumes/kafka
 
 if [ ! -f volumes/garage/garage.toml ]; then
-  rpc=$(openssl rand -hex 32)
-  admin=$(openssl rand -base64 32)
+  rpc=$(ossl rand -hex 32)
+  admin=$(ossl rand -base64 32)
   sed -e "s|__RPC_SECRET__|$rpc|" -e "s|__ADMIN_TOKEN__|$admin|" \
       config/garage/garage.toml.tpl > volumes/garage/garage.toml
   echo "Creado volumes/garage/garage.toml con secretos generados"

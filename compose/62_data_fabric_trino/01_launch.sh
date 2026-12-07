@@ -10,7 +10,7 @@ docker compose -p data_fabric up -d trino
 
 echo "==> Esperando a que Trino acepte consultas..."
 for i in $(seq 1 60); do
-  if curl -sf http://localhost:8088/v1/info | grep -q '"starting":false'; then
+  if docker run --rm --network data_fabric_default alpine:3.21 wget -qO- http://trino:8080/v1/info | grep -q '"starting":false'; then
     echo "    [ok] Trino listo"
     break
   fi
