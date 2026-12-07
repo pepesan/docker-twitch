@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Prueba de extremo a extremo del ejemplo 60, desde cero:
+#   destruye -> arranca el lakehouse (master, worker, datos y capas bronze/silver/gold)
+#   -> ejecuta la solución (07) -> comprueba resultados e interfaz -> destruye.
+# Registra todo en evidencias/. Uso: ./19_e2e.sh
+set -uo pipefail
+cd "$(dirname "$0")"
+EVID=$PWD/evidencias
+mkdir -p "$EVID"
+LOG=${E2E_LOG:-$EVID/e2e-$(date +%Y%m%d-%H%M%S).log}
+exec > >(sed -u -E 's/GK[0-9a-f]{20,}/GK<redactado>/g' | tee "$LOG") 2>&1
+
+FAILED=()
+step() { echo; echo "=== $1 ($(date +%H:%M:%S)) ==="; shift; if ! "$@"; then echo "!!! FALLO en: $DESC"; FAILED+=("$DESC"); fi; }
+check() { local d=$1; shift; if "$@" >/dev/null 2>&1; then echo "[ok] $d"; else echo "[FALLO] $d"; FAILED+=("$d"); fi; }
+
+SALIDA=$(mktemp)
+GOLD=$(mktemp)
+trap 'rm -f "$SALIDA" "$GOLD"' EXIT
+
+step "Destruir restos anteriores" ./20_destroy.sh
+step "Arrancar el lakehouse (master, worker, datos y tablas)" ./01_launch.sh
+check "Spark master responde" curl -sf -o /dev/null http://localhost:8080/
+check "Spark worker responde" curl -sf -o /dev/null http://localhost:8081/
+step "Solución del ejercicio (viaje en el tiempo)" sh -c "./07_solucion.sh | tee '$SALIDA'"
+check "Filas actuales de silver.liquidaciones" grep -q "Filas actuales: 320" "$SALIDA"
+check "Filas de la primera versión" grep -q "Filas en la primera versión: 300" "$SALIDA"
+step "Consultas sobre gold e instantáneas" sh -c "./05_consultas.sh 2>&1 | tee '$GOLD'"
+check "Gold: 20 filas de recaudación mensual" grep -q "Fetched 20 row(s)" "$GOLD"
+check "Historial: dos escrituras (carga inicial y MERGE)" sh -c "grep -c 'overwrite\$' '$GOLD' | grep -qx 2"
+step "Destruir el ejemplo" ./20_destroy.sh
+
+echo
+if [ ${#FAILED[@]} -eq 0 ]; then echo "E2E 60 OK"; else echo "E2E 60 CON FALLOS: ${FAILED[*]}"; exit 1; fi

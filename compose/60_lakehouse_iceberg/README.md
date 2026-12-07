@@ -46,6 +46,8 @@ Los datos se guardan en `./volumes/raw` (ficheros de origen) y `./volumes/wareho
 | `./03_logs.sh` | Muestra el árbol de ficheros del warehouse (metadatos y Parquet por tabla). |
 | `./04_cargar_lakehouse.sh` | Solo reconstruye el lakehouse, sin regenerar los ficheros de origen. |
 | `./05_consultas.sh` | Ejecuta `scripts/consultas_lakehouse.sql` sobre el catálogo. |
+| `./07_solucion.sh` | Solución del ejercicio de la unidad 3: busca la primera instantánea de `silver.liquidaciones` y cuenta sus filas con `VERSION AS OF`. |
+| `./19_e2e.sh` | Prueba de extremo a extremo desde cero (arranque, solución, comprobaciones y destroy). Su log queda en `evidencias/`. |
 | `./20_destroy.sh` | Elimina contenedores y datos (`volumes/`). La imagen queda. |
 
 ### Ficheros específicos del ejemplo
@@ -93,6 +95,15 @@ Las instantáneas y los ficheros de cada tabla se ven con `./02_ps.sh` y con `sc
 - **Catálogo:** el catálogo dice qué tablas existen y dónde están sus metadatos. Aquí es un catálogo Hadoop local; en producción suele ser un servicio (REST, Hive o similar).
 
 ---
+
+## Ejercicio (unidad 3)
+
+1. Con el ejemplo levantado, localice en `silver.liquidaciones.snapshots` el `snapshot_id` de la primera escritura.
+2. Cuente las filas de esa versión con `VERSION AS OF` y compárelas con las filas actuales.
+3. Solución: `./07_solucion.sh`. El `snapshot_id` cambia en cada ejecución, por eso se busca en lugar de fijarlo.
+
+Resultado esperado: 300 filas en la primera versión y 320 filas actuales.
+
 
 ## Problemas conocidos
 
