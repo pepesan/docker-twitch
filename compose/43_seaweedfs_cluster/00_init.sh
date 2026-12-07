@@ -43,7 +43,7 @@ stats_password=$(ossl rand -base64 12 | tr -d '=+/')
   } >> .env
 )
 
-python3 - "$postgres_password" "$s3_access_key" "$s3_secret_key" "$filer_ui_hash" "$stats_password" << 'EOF'
+docker run --rm -i --user "$(id -u):$(id -g)" -v "$PWD:/trabajo" -w /trabajo python:3.15-alpine python3 - "$postgres_password" "$s3_access_key" "$s3_secret_key" "$filer_ui_hash" "$stats_password" << 'EOF'
 import sys
 pg_pw, s3_ak, s3_sk, filer_hash, stats_pw = sys.argv[1:6]
 

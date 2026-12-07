@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 read -r -p "Esto borrará contenedores, ./data y las credenciales generadas. ¿Continuar? [y/N] " confirmacion
 if [[ "$confirmacion" =~ ^[yY]$ ]]; then
     docker compose down -v --remove-orphans
-    sudo rm -rf data
+    docker run --rm -v "$PWD:/trabajo" alpine:3.21 rm -rf /trabajo/data
     rm -f .env filer-config/filer.toml s3-config/s3.json haproxy/haproxy.cfg
 else
     echo "Cancelado."
