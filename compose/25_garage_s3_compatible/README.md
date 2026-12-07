@@ -65,6 +65,6 @@ Desde la red de Compose, el host del servicio es `garage`. Las credenciales de a
 
 ## Problemas conocidos
 
-- Garage está en la versión `v2.6.0`, la misma que el ejemplo `63` y el `69`. Los scripts 05 a 19 se han revisado con esta versión; las versiones posteriores de la AWS CLI pueden cambiar las opciones de checksums que usa `aws.sh`.
+- Garage está en la versión `v2.6.0`, la misma que el ejemplo `63` y el `69`. Se han probado con esta versión los scripts 05 a 07 y 10; el resto de scripts no se ha vuelto a ejecutar; las versiones posteriores de la AWS CLI pueden cambiar las opciones de checksums que usa `aws.sh`.
 - `./06_create_key.sh` depende de que la salida de `garage key create` incluya las líneas `Key ID:` y `Secret key:`. Si cambia el formato de la CLI, el script lo indica y no guarda nada.
 - Si otro ejemplo usa los puertos `3900`, `3901` o `3902`, cambia el mapeo de `compose.yaml`.
