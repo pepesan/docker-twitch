@@ -1,4 +1,5 @@
-volumes/
-logs/
 e2e.log
 .env
+evidencias/
+logs/
+volumes/
