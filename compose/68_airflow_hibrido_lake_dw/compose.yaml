@@ -1,0 +1,110 @@
+# Airflow 3.4.0 orquesta un pipeline híbrido: fichero de origen -> lake -> PostgreSQL (DW) -> capa gold.
+x-airflow-common:
+  &airflow-common
+  image: apache/airflow:3.4.0
+  environment:
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+    AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: "airflow:admin"
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: "http://airflow-api-server:8080/execution/"
+    AIRFLOW__CORE__INTERNAL_API_SECRET_KEY: "${AIRFLOW_INTERNAL_API_SECRET_KEY:?Ejecuta ./00_init.sh antes}"
+    AIRFLOW__API_AUTH__JWT_SECRET: "${AIRFLOW_JWT_SECRET:?Ejecuta ./00_init.sh antes}"
+    AIRFLOW__SCHEDULER__MIN_FILE_PROCESS_INTERVAL: 10
+    # Conexión al DW como variable de entorno (id de conexión: dw_postgres)
+    AIRFLOW_CONN_DW_POSTGRES: "postgresql://dw:dw@dw_postgres:5432/dw"
+    PYTHONPATH: /opt/airflow/dags
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - ./volumes/lake:/opt/airflow/lake
+    - ./volumes/logs:/opt/airflow/logs
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:19.0
+    container_name: hibrido_airflow_postgres
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - airflow_meta:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 5s
+      retries: 5
+      start_period: 10s
+
+  dw_postgres:
+    image: postgres:19.0
+    container_name: hibrido_dw_postgres
+    environment:
+      POSTGRES_USER: dw
+      POSTGRES_PASSWORD: dw
+      POSTGRES_DB: dw
+    ports:
+      - "5444:5432"   # acceso desde el host para consultar el DW (usuario dw / contraseña dw)
+    volumes:
+      - dw_data:/var/lib/postgresql
+      - ./config/dw:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "dw", "-d", "dw"]
+      interval: 5s
+      retries: 5
+      start_period: 10s
+
+  airflow-init:
+    <<: *airflow-common
+    container_name: hibrido_airflow_init
+    command: db migrate
+
+  airflow-api-server:
+    <<: *airflow-common
+    container_name: hibrido_airflow_api
+    ports:
+      - "8080:8080"   # UI de Airflow
+    command: api-server
+    depends_on:
+      postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-scheduler:
+    <<: *airflow-common
+    container_name: hibrido_airflow_scheduler
+    command: scheduler
+    depends_on:
+      postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+      dw_postgres:
+        condition: service_healthy
+
+  airflow-dag-processor:
+    <<: *airflow-common
+    container_name: hibrido_airflow_dag_processor
+    command: dag-processor
+    depends_on:
+      postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-triggerer:
+    <<: *airflow-common
+    container_name: hibrido_airflow_triggerer
+    command: triggerer
+    depends_on:
+      postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+
+volumes:
+  airflow_meta:
+  dw_data:
