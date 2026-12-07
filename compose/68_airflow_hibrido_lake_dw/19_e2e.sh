@@ -8,8 +8,11 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 
-LOG=${E2E_LOG:-$PWD/e2e.log}
-exec > >(tee "$LOG") 2>&1
+# Evidencias: cada ejecución deja su log en evidencias/ (sin identificadores de clave: se redactan)
+EVID=$PWD/evidencias
+mkdir -p "$EVID"
+LOG=${E2E_LOG:-$EVID/e2e-$(date +%Y%m%d-%H%M%S).log}
+exec > >(sed -u -E 's/GK[0-9a-f]{20,}/GK<redactado>/g' | tee "$LOG") 2>&1
 
 FAILED=()
 START=$(date +%s)
