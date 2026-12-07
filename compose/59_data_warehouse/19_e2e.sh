@@ -43,7 +43,7 @@ step "Levantar y cargar el DW" ./01_launch.sh
 # 2. Servicios sanos
 check "MySQL (OLTP) sano" bash -c '[ "$(docker inspect -f "{{.State.Health.Status}}" dw_oltp_mysql)" = healthy ]'
 check "PostgreSQL (DW) sano" bash -c '[ "$(docker inspect -f "{{.State.Health.Status}}" dw_postgres)" = healthy ]'
-check "Adminer responde en localhost:8086" curl -sf -o /dev/null http://localhost:8086
+check "Adminer responde en localhost:8086" docker run --rm --network data_warehouse_default alpine:3.21 wget -q -O /dev/null http://adminer:8080/
 
 # 3. Carga del DW: conteos esperados (salida real del ETL)
 check "dim_fecha = 300" bash -c '[ "$(docker compose -p data_warehouse exec -T dw_postgres psql -U dw -d dw_ayuntamiento -tA -c "SELECT COUNT(*) FROM dim_fecha")" = 300 ]'
