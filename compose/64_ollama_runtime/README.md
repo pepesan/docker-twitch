@@ -52,7 +52,7 @@ Para usar otra ubicación: `MODELS_ROOT=/ruta/fuera/de/home ./01_launch.sh`.
 | Servicio | Dirección |
 |---|---|
 | API de Ollama | `http://localhost:11434` |
-| Prueba directa | `curl http://localhost:11434/api/tags` |
+| Prueba directa | `docker run --rm --network runtime_ollama_default alpine:3.21 wget -qO- http://ollama:11434/api/tags` |
 
 ---
 
