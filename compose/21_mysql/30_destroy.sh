@@ -6,7 +6,7 @@ docker compose down
 
 
 # Borrar directorios
-sudo rm -rf data
+docker run --rm -v "$PWD:/trabajo" alpine:3.21 rm -rf /trabajo/data
 
 echo "✔ Directorios y contenedores borrados."
 
