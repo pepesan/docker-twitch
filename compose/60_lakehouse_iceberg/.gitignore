@@ -1,1 +1,3 @@
 volumes/*
+datos/eustat-calidad-aire-2024/descargas/
+*.part

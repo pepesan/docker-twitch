@@ -100,3 +100,20 @@ Las instantáneas y los ficheros de cada tabla se ven con `./02_ps.sh` y con `sc
 - El laboratorio no incluye compactación de ficheros pequeños ni expiración de instantáneas. Con muchas cargas, `silver.liquidaciones.files` crece.
 - Si `./04_cargar_lakehouse.sh` se ejecuta sin haber lanzado antes `./01_launch.sh`, faltan los CSV de origen en `volumes/raw` y el pipeline falla.
 - El primer `docker compose run` con `--build` tarda por la descarga de la imagen base.
+
+---
+
+## Datos de Euskadi (calidad del aire 2024)
+
+Los datos oficiales de Open Data Euskadi (licencia CC BY) están en `datos/eustat-calidad-aire-2024/`:
+
+| Fichero | Dónde está | Qué contiene |
+|---|---|---|
+| `estaciones.csv`, `estaciones.json` | en el repositorio | 62 estaciones: nombre, provincia, municipio y coordenadas |
+| `index.json` | en el repositorio | índice de 186 ficheros JSON horarios, uno por estación |
+| `datos_historicos_csv.zip` (≈8 MB) | no versionado, lo baja `./06_descargar_datos_eustat.sh` | datos históricos 2024 en CSV |
+| `datos_historicos_indice_csv.zip` (≈10,7 MB) | no versionado, lo baja `./06_descargar_datos_eustat.sh` | índice de calidad del aire 2024 en CSV |
+
+Los ZIP pesan más de 2 MB, por eso no se suben al repositorio. `./06_descargar_datos_eustat.sh` los descarga y comprueba su tamaño y su SHA-256.
+
+Fuente: https://opendata.euskadi.eus/catalogo/-/calidad-aire-en-euskadi-2024/ (comprobada el 2026-12-07).
