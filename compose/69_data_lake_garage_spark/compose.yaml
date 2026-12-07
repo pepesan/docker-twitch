@@ -1,0 +1,68 @@
+services:
+  # Almacenamiento S3 compatible (lago de objetos). Siempre levantado (./01_launch.sh).
+  garage:
+    image: dxflrs/garage:v2.6.0
+    container_name: garage
+    restart: unless-stopped
+    ports:
+      - "3900:3900"   # API S3
+    volumes:
+      - ./volumes/garage/garage.toml:/etc/garage.toml
+      - ./volumes/garage/meta:/var/lib/garage/meta
+      - ./volumes/garage/data:/var/lib/garage/data
+
+  # Interfaz web de Garage (Garage UI, MIT, imagen fijada). Lee el token de administración de volumes/garage-ui/config.yaml.
+  garage-ui:
+    image: noooste/garage-ui:v0.14.0
+    container_name: garage-ui
+    restart: unless-stopped
+    depends_on:
+      - garage
+    ports:
+      - "127.0.0.1:8090:8080"   # Garage UI solo en localhost: http://localhost:8090 (sin login por defecto)
+    volumes:
+      - ./volumes/garage-ui/config.yaml:/app/config.yaml:ro
+      - ./volumes/garage-ui/data:/app/data
+
+  # Spark standalone: siempre levantado. Su UI (8080) muestra las aplicaciones en marcha y terminadas.
+  spark-master:
+    build: .
+    image: lago_spark:4.1.4
+    container_name: lago_spark_master
+    restart: unless-stopped
+    user: root
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master --host spark-master --port 7077 --webui-port 8080
+    ports:
+      - "8080:8080"   # UI del master
+      - "7077:7077"   # protocolo del master (spark://spark-master:7077)
+    volumes:
+      - ./config/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+
+  spark-worker:
+    build: .
+    image: lago_spark:4.1.4
+    container_name: lago_spark_worker
+    restart: unless-stopped
+    user: root
+    depends_on:
+      - spark-master
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077 --host spark-worker --webui-port 8081
+    ports:
+      - "8081:8081"   # UI del worker
+    volumes:
+      - ./config/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+
+  # Contenedor efímero (perfil "jobs"): lo lanza ./06_procesar_spark.sh con "docker compose run".
+  # Envía el job al master y termina. Lee y escribe el bucket data-lake por S3A.
+  spark:
+    profiles: ["jobs"]
+    build: .
+    image: lago_spark:4.1.4
+    working_dir: /app
+    depends_on:
+      - garage
+      - spark-master
+      - spark-worker
+    volumes:
+      - ./config/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+      - ./scripts:/app/scripts:ro
