@@ -9,6 +9,7 @@ Laboratorio de un almacenamiento de objetos compatible con la API de S3, con **G
 | Servicio | Función | Puertos publicados | Script de arranque |
 |---|---|---|---|
 | `garage` | Servidor S3 (API), RPC interna y web estática | `3900` (API S3), `3901` (RPC), `3902` (web) | `./01_launch.sh` |
+| `garage-ui` | Interfaz web de Garage (Garage UI v0.14.0, MIT). Sin login en este laboratorio | `127.0.0.1:8090` | `./01_launch.sh` |
 
 ---
 
@@ -55,6 +56,7 @@ Para ver el secreto generado: `grep rpc_secret volumes/garage/garage.toml`.
 
 | Servicio | Dirección |
 |---|---|
+| Interfaz web (Garage UI) | http://localhost:8090 |
 | API S3 | `http://localhost:3900` (región `garage`). Desde el host se usa `./aws.sh`, que ejecuta la CLI en Docker |
 
 Desde la red de Compose, el host del servicio es `garage`. Las credenciales de acceso las crea `06_create_key.sh` en `volumes/garage/practica.env`, en el momento de la ejecución. No están en el repositorio. Para usarlas fuera de los scripts, `./aws.sh` las lee de `volumes/garage/practica.env` y no hace falta copiarlas.
@@ -63,6 +65,6 @@ Desde la red de Compose, el host del servicio es `garage`. Las credenciales de a
 
 ## Problemas conocidos
 
-- Garage está en la versión `v2.2.0`. Hay versiones más recientes (el ejemplo `63` usa v2.6.0); conviene actualizar la imagen y revisar los comandos de los scripts 04 a 19 antes de hacerlo. Las versiones posteriores de la AWS CLI pueden cambiar las opciones de checksums que usa `aws.sh`.
+- Garage está en la versión `v2.6.0`, la misma que el ejemplo `63` y el `69`. Los scripts 05 a 19 se han revisado con esta versión; las versiones posteriores de la AWS CLI pueden cambiar las opciones de checksums que usa `aws.sh`.
 - `./06_create_key.sh` depende de que la salida de `garage key create` incluya las líneas `Key ID:` y `Secret key:`. Si cambia el formato de la CLI, el script lo indica y no guarda nada.
 - Si otro ejemplo usa los puertos `3900`, `3901` o `3902`, cambia el mapeo de `compose.yaml`.

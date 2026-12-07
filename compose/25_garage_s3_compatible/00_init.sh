@@ -4,15 +4,20 @@
 set -e
 cd "$(dirname "$0")"
 
-mkdir -p data volumes/garage
+mkdir -p data volumes/garage volumes/garage-ui
 # Permisos del directorio de datos desde Docker (sin sudo en el host)
 docker run --rm -v "$PWD/data:/data" alpine:3.21 chmod 777 /data
 
 # rpc_secret aleatorio, generado en local y nunca versionado
 if [ ! -f volumes/garage/garage.toml ]; then
   rpc=$(docker run --rm alpine:3.21 sh -c 'head -c 32 /dev/urandom | od -An -tx1 | tr -d " \n"')
-  sed -e "s|__RPC_SECRET__|$rpc|" config/garage.toml.tpl > volumes/garage/garage.toml
+  admin=$(docker run --rm alpine:3.21 sh -c 'head -c 32 /dev/urandom | od -An -tx1 | tr -d " \n"')
+  sed -e "s|__RPC_SECRET__|$rpc|" -e "s|__ADMIN_TOKEN__|$admin|" config/garage.toml.tpl > volumes/garage/garage.toml
   chmod 600 volumes/garage/garage.toml
-  echo "Creado volumes/garage/garage.toml con un rpc_secret aleatorio"
+  # Garage UI lee el token de administración de este fichero (solo en volumes/, nunca en el repo)
+  mkdir -p volumes/garage-ui
+  printf 'server:\n  host: "0.0.0.0"\n  port: 8080\ngarage:\n  endpoint: "http://garage:3900"\n  admin_endpoint: "http://garage:3903"\n  admin_token: "%s"\n  region: "garage"\n' "$admin" > volumes/garage-ui/config.yaml
+  chmod 600 volumes/garage-ui/config.yaml
+  echo "Creados volumes/garage/garage.toml y volumes/garage-ui/config.yaml con secretos aleatorios"
 fi
 echo "Configuración lista en ./volumes/garage"

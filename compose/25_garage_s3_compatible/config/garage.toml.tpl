@@ -17,3 +17,8 @@ s3_region = "garage"
 [s3_web]
 bind_addr = "0.0.0.0:3902"
 root_domain = "localhost"
+
+# API de administración: la usa Garage UI (interfaz web) y solo se publica en la red de Compose.
+[admin]
+api_bind_addr = "0.0.0.0:3903"
+admin_token = "__ADMIN_TOKEN__"

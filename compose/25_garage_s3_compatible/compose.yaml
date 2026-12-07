@@ -1,12 +1,25 @@
 services:
   garage:
-    image: dxflrs/garage:v2.2.0
+    image: dxflrs/garage:v2.6.0
     container_name: garage
     restart: unless-stopped
     ports:
       - "3900:3900"   # API S3
       - "3901:3901"   # RPC interna
-      - "3902:3902"   # Web?
+      - "3902:3902"   # web estática (no es un panel)
     volumes:
       - ./data:/var/lib/garage
       - ./volumes/garage/garage.toml:/etc/garage.toml
+
+  # Interfaz web de Garage (Garage UI, MIT, imagen fijada). Lee el token de volumes/garage-ui/config.yaml.
+  garage-ui:
+    image: noooste/garage-ui:v0.14.0
+    container_name: garage-ui
+    restart: unless-stopped
+    depends_on:
+      - garage
+    ports:
+      - "127.0.0.1:8090:8080"   # Garage UI solo en localhost: http://localhost:8090 (sin login por defecto)
+    volumes:
+      - ./volumes/garage-ui/config.yaml:/app/config.yaml:ro
+      - ./volumes/garage-ui/data:/app/data
