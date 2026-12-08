@@ -1,0 +1,7 @@
+# CLI de DataHub para la ingesta de metadatos. Versión de la CLI fijada (PyPI, acryl-datahub 1.9.0.4).
+FROM python:3.12-slim
+
+RUN pip install --no-cache-dir uv==0.13.13 \
+ && uv pip install --system --no-cache "acryl-datahub[postgres]==1.9.0.4"
+
+WORKDIR /app
