@@ -1,0 +1,180 @@
+
+=== Destruir entorno previo (11:56:24) ===
+Agente destruido. Los modelos siguen en MODELS_ROOT.
+
+=== Arrancar el ejemplo (Ollama, DW, Adminer y demostración) (11:56:24) ===
+Modelos en: /media/pepesan/0c40c1c3-4dfe-4fa9-90e7-da72bcc3b6aa1/pepesan/lab-ia-modelos/ollama (enlazado desde ./volumes/ollama)
+ Network agente_mcp_default Creating 
+ Network agente_mcp_default Created 
+ Container agente_ollama Creating 
+ Container agente_dw Creating 
+ Container agente_ollama Created 
+ Container agente_dw Created 
+ Container agente_adminer Creating 
+ Container agente_adminer Created 
+ Container agente_ollama Starting 
+ Container agente_dw Starting 
+ Container agente_ollama Started 
+ Container agente_dw Started 
+ Container agente_dw Waiting 
+ Container agente_dw Healthy 
+ Container agente_adminer Starting 
+ Container agente_adminer Started 
+ Container agente_dw Waiting 
+ Container agente_adminer Waiting 
+ Container agente_ollama Waiting 
+ Container agente_dw Healthy 
+ Container agente_ollama Healthy 
+ Container agente_adminer Healthy 
+==> Descargando el modelo llama3.2:3b (la primera vez tarda)
+[?2026h[?25l[1Gpulling manifest ⠋ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠙ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠹ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠸ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠼ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest [K
+pulling dde5aa3fc5ff: 100% ▕██████████████████▏ 2.0 GB                         [K
+pulling 966de95ca8a6: 100% ▕██████████████████▏ 1.4 KB                         [K
+pulling fcc5a6bec9da: 100% ▕██████████████████▏ 7.7 KB                         [K
+pulling a70ff7e570d9: 100% ▕██████████████████▏ 6.0 KB                         [K
+pulling 56bb8bd477a5: 100% ▕██████████████████▏   96 B                         [K
+pulling 34bb5ab01051: 100% ▕██████████████████▏  561 B                         [K
+verifying sha256 digest [K
+writing manifest [K
+removing unused layers [K
+success [K[?25h[?2026l
+==> Construyendo el agente
+ Image agente-mcp-dw:0.1 Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 593B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile.agente
+#2 transferring dockerfile: 512B done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.15.2-slim
+#3 DONE 0.2s
+
+#4 [internal] load metadata for ghcr.io/astral-sh/uv:0.13.13
+#4 DONE 0.3s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 2B done
+#5 DONE 0.0s
+
+#6 FROM ghcr.io/astral-sh/uv:0.13.13@sha256:b22461f453ec935bce4a4c3f81f6a0b108868936a28d19ba268187a561bb27af
+#6 DONE 0.0s
+
+#7 [stage-0 1/5] FROM docker.io/library/python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
+#7 DONE 0.0s
+
+#8 [internal] load build context
+#8 transferring context: 37B done
+#8 DONE 0.0s
+
+#9 [stage-0 2/5] COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv
+#9 CACHED
+
+#10 [stage-0 3/5] COPY requirements.txt /tmp/requirements.txt
+#10 CACHED
+
+#11 [stage-0 4/5] RUN uv venv /opt/venv --python /usr/local/bin/python3  && uv pip install --python /opt/venv/bin/python -r /tmp/requirements.txt  && rm /tmp/requirements.txt
+#11 CACHED
+
+#12 [stage-0 5/5] WORKDIR /app
+#12 CACHED
+
+#13 exporting to image
+#13 exporting layers done
+#13 writing image sha256:efc3fe252967d4a955ecc0879f5f3e78c432c9cd5bd5db56b3a5e2365114bd09 done
+#13 naming to docker.io/library/agente-mcp-dw:0.1 done
+#13 DONE 0.0s
+
+#14 resolving provenance for metadata file
+#14 DONE 0.0s
+ Image agente-mcp-dw:0.1 Built 
+ Container agente_dw Running 
+ Container agente_ollama Running 
+ Container agente_dw Waiting 
+ Container agente_ollama Waiting 
+ Container agente_dw Healthy 
+ Container agente_ollama Healthy 
+ Container agente_mcp-agente-run-d0865cc3dbd0 Creating 
+ Container agente_mcp-agente-run-d0865cc3dbd0 Created 
+Modelo: llama3.2:3b. Herramientas MCP: listar_tablas, describir_tabla, consultar
+Esquema del DW obtenido con listar_tablas: {"v_ventas_canal": ["canal (text)", "pedidos (bigint)", "importe_total (numeric)"], "v_ventas_region": ["region (text)", "pedidos (bigint)", "importe_total (numeric)"]}
+
+Pregunta: ¿Qué vistas hay disponibles en el DW y qué columnas tiene cada una?
+  -> consultar {"sql": "SELECT * FROM v_ventas_canal UNION SELECT * FROM v_ventas_region"}
+  <- {"columnas": ["canal", "pedidos", "importe_total"], "filas": [["Centro", 1710, "194175.00"], ["web", 4050, "453975.00"], ["telefono", 2250, "252915.00"], ["Oest...
+Respuesta: Las vistas disponibles en el DW son:
+
+*   v_ventas_canal
+*   v_ventas_region
+
+Cada una de ellas tiene las siguientes columnas:
+
+*   v_ventas_canal:
+    *   canal (texto)
+    *   pedidos (bigint)
+    *   importe_total (numeric)
+*   v_ventas_region:
+    *   region (texto)
+    *   pedidos (bigint)
+    *   importe_total (numeric)
+
+Pregunta: ¿Cuál fue el importe total de ventas en la región Norte?
+  -> consultar {"sql": "SELECT importe_total FROM v_ventas_region WHERE region = "}
+  <- ERROR SQL: syntax error at end of input
+  (el modelo escribió la llamada como texto; el agente la ejecuta)
+  -> consultar {"sql": "SELECT importe_total FROM v_ventas_region WHERE region = "}
+  <- ERROR SQL: syntax error at end of input
+  (el modelo escribió la llamada como texto; el agente la ejecuta)
+  -> consultar {"sql": "SELECT importe_total FROM v_ventas_region WHERE region = "}
+  <- ERROR SQL: syntax error at end of input
+  -> consultar {"sql": "SELECT SUM(importe_total) FROM v_ventas_region WHERE region = "}
+  <- ERROR SQL: syntax error at end of input
+  (el modelo escribió la llamada como texto; el agente la ejecuta)
+  -> consultar {"sql": "SELECT SUM(importe_total) AS total_ventas FROM v_ventas_region WHERE region = "}
+  <- ERROR SQL: syntax error at end of input
+  (el modelo escribió la llamada como texto; el agente la ejecuta)
+  -> consultar {"sql": "SELECT SUM(importe_total) AS total_ventas FROM v_ventas_region WHERE region = 'Norte'"}
+  <- {"columnas": ["total_ventas"], "filas": [["188055.00"]], "truncado": false}
+Respuesta: La respuesta final es: El importe total de ventas en la región Norte es de 188.055,00.
+
+Pregunta: ¿Qué canal tiene más pedidos en total?
+  -> consultar {"sql": "SELECT canal, SUM(pedidos) AS total_pedidos FROM v_ventas_canal GROUP BY canal ORDER BY total_pedidos DESC LIMIT 1"}
+  <- {"columnas": ["canal", "total_pedidos"], "filas": [["web", "4050"]], "truncado": false}
+Respuesta: El canal con más pedidos en total es el web, con un total de 4050 pedidos.
+ tablas_en_dw 
+--------------
+            5
+(1 row)
+
+ importe_total_norte 
+---------------------
+           188055.00
+(1 row)
+
+  canal   | pedidos_totales 
+----------+-----------------
+ web      |            4050
+ telefono |            2250
+ tienda   |            2250
+(3 rows)
+
+ importe_total_norte_vista 
+---------------------------
+                 188055.00
+(1 row)
+
+
+Ollama: http://localhost:11436   DW: localhost:5444 (dw_ventas)
+Adminer: http://localhost:8082   (sistema PostgreSQL, servidor dw_postgres, usuario dw, contraseña <redactada>)
+Preguntas: ./04_pregunta.sh "¿...?"
+[ok] API de Ollama responde en localhost:11436
+[ok] Adminer responde en localhost:8082
+[ok] Demostración de preguntas del agente (05_demo_preguntas.sh)
+[ok] Consultas de referencia en SQL (06_verificar_sql.sh)
+[ok] Solución del ejercicio práctico (07_solucion.sh)
+
+=== Destruir el ejemplo (11:57:50) ===
+Agente destruido. Los modelos siguen en MODELS_ROOT.
+
+E2E 66 OK

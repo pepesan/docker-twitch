@@ -14,3 +14,25 @@ services:
       timeout: 10s
       retries: 60
       start_period: 10s
+
+  # Interfaz de chat (Open WebUI v0.13.5) conectada al runtime por la red de Compose.
+  # Cuenta de administrador de laboratorio: admin@example.com / admin-laboratorio.
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:v0.13.5
+    container_name: runtime_open_webui
+    restart: unless-stopped
+    depends_on:
+      ollama:
+        condition: service_healthy
+    ports:
+      - "3010:8080"   # 3000 lo usa otro proyecto en esta máquina
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+      WEBUI_ADMIN_EMAIL: admin@example.com
+      WEBUI_ADMIN_PASSWORD: admin-laboratorio
+      WEBUI_ADMIN_NAME: Administrador
+    volumes:
+      - open_webui_data:/app/backend/data
+
+volumes:
+  open_webui_data:

@@ -41,6 +41,7 @@ Todo se ejecuta en **CPU**, con el modelo `llama3.2:3b` servido por Ollama.
 |---|---|---|---|---|
 | `ollama` | Predeterminado | Runtime del modelo (Ollama 0.40.21, CPU) | `11436` | `./01_launch.sh` |
 | `dw_postgres` | Predeterminado | DW de ejemplo (PostgreSQL 19.0) | `5444` | `./01_launch.sh` |
+| `adminer` | Predeterminado | Cliente web para el DW (Adminer 6.3.1) | `8082` | `./01_launch.sh` |
 | `agente` | `jobs` | Agente y servidor MCP; se ejecuta bajo demanda | Ninguno | `./04_pregunta.sh`, `./05_demo_preguntas.sh` |
 
 ---
@@ -77,6 +78,7 @@ Todo se ejecuta en **CPU**, con el modelo `llama3.2:3b` servido por Ollama.
 |---|---|
 | Ollama (API) | `http://localhost:11436` |
 | PostgreSQL (DW) | `localhost:5444`, base `dw_ventas`, usuario `dw`, contraseña `dw` |
+| Adminer (cliente web del DW) | `http://localhost:8082`. Sistema PostgreSQL, servidor `dw_postgres`, usuario `dw`, contraseña `dw`, base `dw_ventas` |
 
 El agente usa el rol `lectura` (contraseña `lectura`), definido en `config/postgres/01_dw.sql`. Son credenciales de laboratorio.
 

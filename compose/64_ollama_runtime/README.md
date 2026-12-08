@@ -22,6 +22,7 @@ Para usar otra ubicación: `MODELS_ROOT=/ruta/fuera/de/home ./01_launch.sh`.
 | Servicio | Función | Puerto publicado | Script de arranque |
 |---|---|---|---|
 | `ollama` | Runtime y API de modelos (imagen `ollama/ollama:0.40.21`) | `11434` | `./01_launch.sh` |
+| `open-webui` | Interfaz de chat (imagen `ghcr.io/open-webui/open-webui:v0.13.5`). Usa Ollama por la red de Compose (`http://ollama:11434`) | `3010` (web) | `./01_launch.sh` |
 
 ---
 
@@ -36,7 +37,8 @@ Para usar otra ubicación: `MODELS_ROOT=/ruta/fuera/de/home ./01_launch.sh`.
 | `./04_descargar_modelo.sh <modelo>` | Descarga otro modelo a la caché compartida. Ejemplo: `./04_descargar_modelo.sh qwen2.5:0.5b`. |
 | `./05_consultas.sh` | Lista los modelos, genera una respuesta y muestra los tokens por segundo. |
 | `./06_simular_carga.sh` | Tres peticiones seguidas para ver cómo el runtime las atiende. |
-| `./20_destroy.sh` | Borra el contenedor y el enlace. Conserva los modelos. |
+| `./19_e2e.sh` | Prueba de extremo a extremo desde cero: arranque, generación, Open WebUI y destroy. Su log queda en `evidencias/`. |
+| `./20_destroy.sh` | Borra los contenedores, el volumen de Open WebUI y el enlace. Conserva los modelos. |
 
 ### Ficheros específicos del ejemplo
 
@@ -52,7 +54,12 @@ Para usar otra ubicación: `MODELS_ROOT=/ruta/fuera/de/home ./01_launch.sh`.
 | Servicio | Dirección |
 |---|---|
 | API de Ollama | `http://localhost:11434` |
+| Open WebUI | `http://localhost:3010`. Administrador de laboratorio: `admin@example.com` / `admin-laboratorio` |
 | Prueba directa | `docker run --rm --network runtime_ollama_default alpine:3.21 wget -qO- http://ollama:11434/api/tags` |
+
+El puerto de Open WebUI es el `3010` y no el `3000`, porque el `3000` lo usaba otro proyecto en la máquina de pruebas.
+
+En el primer arranque, Open WebUI descarga de Hugging Face el modelo de embeddings `all-MiniLM-L6-v2` (unos 90 MB). Necesita salida a internet la primera vez; después queda en su volumen.
 
 ---
 
@@ -69,5 +76,6 @@ Para usar otra ubicación: `MODELS_ROOT=/ruta/fuera/de/home ./01_launch.sh`.
 
 - Las respuestas de un modelo de 1B pueden contener errores. Es normal en este tamaño.
 - Este laboratorio ejecuta los modelos solo en CPU, para que funcione en cualquier portátil. Cada respuesta tarda unos segundos. Las ejecuciones con GPU no forman parte de este laboratorio.
-- La versión de la imagen (`0.40.21`) es la etiqueta más reciente que se pudo verificar en el registro público de Docker Hub y en las etiquetas de GitHub. Conviene revisarla antes de usar el laboratorio en otra fecha.
+- Versiones verificadas el 2026-12-07 en GitHub y en el registro: Ollama `0.40.21` (publicada el 2026-12-04) y Open WebUI `v0.13.5` (publicada el 2026-11-25; su aviso de seguridad recomienda actualizar a esta versión). Conviene volver a comprobarlas antes de usar el laboratorio en otra fecha.
+- Open WebUI deja registrado en `compose.yaml` la contraseña del administrador de laboratorio. Es solo para este ejemplo y no debe usarse fuera de él.
 - Si el disco externo se desmonta, los modelos quedan inaccesibles hasta que se vuelva a montar.

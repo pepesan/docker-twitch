@@ -1,0 +1,108 @@
+==> Antes del cambio:
+ Container rag_ollama Running 
+ Container rag_pgvector Running 
+ Container rag_qdrant Running 
+ Container rag_ollama Waiting 
+ Container rag_pgvector Waiting 
+ Container rag_pgvector Healthy 
+ Container rag_ollama Healthy 
+ Container rag_vectores-rag-run-1f47ac9b6189 Creating 
+ Container rag_vectores-rag-run-1f47ac9b6189 Created 
+
+[pgvector] ¿Cuánto tiempo tengo para devolver un producto?
+Para devolver un producto, puedes hacerlo en un plazo de 30 días desde la fecha de entrega.
+  fuentes:
+    - politica_devoluciones.md (similitud 0.736)
+    - politica_devoluciones.md (similitud 0.725)
+    - sintetico_devoluciones_libros.md (similitud 0.701)
+ Container rag_pgvector Running 
+ Container rag_qdrant Running 
+ Container rag_ollama Running 
+ Image rag_vectores-rag Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 586B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile.rag
+#2 transferring dockerfile: 505B done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.15.2-slim
+#3 DONE 0.4s
+
+#4 [internal] load metadata for ghcr.io/astral-sh/uv:0.13.13
+#4 DONE 0.6s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 2B done
+#5 DONE 0.0s
+
+#6 [stage-0 1/5] FROM docker.io/library/python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
+#6 DONE 0.0s
+
+#7 FROM ghcr.io/astral-sh/uv:0.13.13@sha256:b22461f453ec935bce4a4c3f81f6a0b108868936a28d19ba268187a561bb27af
+#7 DONE 0.0s
+
+#8 [internal] load build context
+#8 transferring context: 37B done
+#8 DONE 0.0s
+
+#9 [stage-0 4/5] COPY requirements.txt /tmp/requirements.txt
+#9 CACHED
+
+#10 [stage-0 2/5] WORKDIR /app
+#10 CACHED
+
+#11 [stage-0 3/5] COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv
+#11 CACHED
+
+#12 [stage-0 5/5] RUN uv venv /opt/venv --python /usr/local/bin/python3  && uv pip install --python /opt/venv/bin/python -r /tmp/requirements.txt  && rm /tmp/requirements.txt
+#12 CACHED
+
+#13 exporting to image
+#13 exporting layers done
+#13 writing image sha256:d9866adbc48af4dd74b6494bd2d3518a542ef91aed5c8a788eea36288972b967 done
+#13 naming to docker.io/library/rag_vectores-rag done
+#13 DONE 0.0s
+
+#14 resolving provenance for metadata file
+#14 DONE 0.0s
+ Image rag_vectores-rag Built 
+ Container rag_ollama Waiting 
+ Container rag_pgvector Waiting 
+ Container rag_ollama Healthy 
+ Container rag_pgvector Healthy 
+ Container rag_vectores-rag-run-94a67ef06653 Creating 
+ Container rag_vectores-rag-run-94a67ef06653 Created 
+[existe] /app/sinteticos/sintetico_devoluciones_libros.md: se conserva (REGENERAR=1 para volver a generarlo)
+[existe] /app/sinteticos/sintetico_envios_express.md: se conserva (REGENERAR=1 para volver a generarlo)
+[existe] /app/sinteticos/sintetico_envios_recogida.md: se conserva (REGENERAR=1 para volver a generarlo)
+Documentos sintéticos guardados: 3 de 3
+ Container rag_qdrant Running 
+ Container rag_ollama Running 
+ Container rag_pgvector Running 
+ Container rag_ollama Waiting 
+ Container rag_pgvector Waiting 
+ Container rag_ollama Healthy 
+ Container rag_pgvector Healthy 
+ Container rag_vectores-rag-run-e71a6b151e9b Creating 
+ Container rag_vectores-rag-run-e71a6b151e9b Created 
+[ok] pgvector: 41 fragmentos
+[ok] qdrant: 41 puntos en la colección 'documentos'
+==> Después del cambio:
+ Container rag_ollama Running 
+ Container rag_pgvector Running 
+ Container rag_qdrant Running 
+ Container rag_ollama Waiting 
+ Container rag_pgvector Waiting 
+ Container rag_ollama Healthy 
+ Container rag_pgvector Healthy 
+ Container rag_vectores-rag-run-8e907b684ec9 Creating 
+ Container rag_vectores-rag-run-8e907b684ec9 Created 
+
+[pgvector] ¿Cuánto tiempo tengo para devolver un producto?
+Para devolver un producto, puedes hacerlo en un plazo de 45 días desde la fecha de entrega.
+  fuentes:
+    - politica_devoluciones.md (similitud 0.728)
+    - sintetico_devoluciones_libros.md (similitud 0.701)
+    - politica_devoluciones.md (similitud 0.696)

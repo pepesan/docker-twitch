@@ -1,0 +1,13 @@
+ Container runtime_open_webui Stopping 
+ Container runtime_open_webui Stopped 
+ Container runtime_open_webui Removing 
+ Container runtime_open_webui Removed 
+ Container runtime_ollama Stopping 
+ Container runtime_ollama Stopped 
+ Container runtime_ollama Removing 
+ Container runtime_ollama Removed 
+ Volume runtime_ollama_open_webui_data Removing 
+ Network runtime_ollama_default Removing 
+ Volume runtime_ollama_open_webui_data Removed 
+ Network runtime_ollama_default Removed 
+Runtime destruido. Los modelos siguen en su ubicación original (no se borran).

@@ -35,6 +35,16 @@ services:
       timeout: 5s
       retries: 20
 
+  # Cliente web para el DW (solo laboratorio). Entra con el usuario dw; el servidor es dw_postgres.
+  adminer:
+    image: adminer:6.3.1
+    container_name: agente_adminer
+    ports:
+      - "8082:8080"
+    depends_on:
+      dw_postgres:
+        condition: service_healthy
+
   # Agente y servidor MCP (perfil jobs: se ejecuta bajo demanda)
   agente:
     profiles: ["jobs"]

@@ -1,0 +1,902 @@
+
+=== Destruir entorno previo (21:47:30) ===
+time="2026-12-07T21:47:30+01:00" level=warning msg="Warning: No resource found to remove for project \"runtime_ollama\"."
+Runtime destruido. Los modelos siguen en su ubicación original (no se borran).
+
+=== Arrancar el ejemplo (Ollama, modelo y Open WebUI) (21:47:30) ===
+Modelos en: /media/pepesan/0c40c1c3-4dfe-4fa9-90e7-da72bcc3b6aa1/pepesan/lab-ia-modelos/ollama (enlazado desde ./volumes/ollama)
+Siguiente paso: ./01_launch.sh
+ Image ghcr.io/open-webui/open-webui:v0.13.5 Pulling 
+ 40748add9f4f Already exists 0B
+ 30cf67d7101c Pulling fs layer 0B
+ e3e428093f5e Pulling fs layer 0B
+ 286d8c291daa Pulling fs layer 0B
+ a3a23ca71dd1 Pulling fs layer 0B
+ 4f4fb700ef54 Pulling fs layer 0B
+ 848fdfcb2e1a Pulling fs layer 0B
+ 10ac8d412df4 Pulling fs layer 0B
+ d10cb24bdc6f Pulling fs layer 0B
+ e3cb92aad6a3 Pulling fs layer 0B
+ 02707968de90 Pulling fs layer 0B
+ c6f78c17d0bb Pulling fs layer 0B
+ 3f66138d7456 Pulling fs layer 0B
+ a3a23ca71dd1 Waiting 0B
+ 5251452cc0ee Pulling fs layer 0B
+ 0224df9f1bcf Pulling fs layer 0B
+ 10ac8d412df4 Waiting 0B
+ d10cb24bdc6f Waiting 0B
+ e3cb92aad6a3 Waiting 0B
+ 5251452cc0ee Waiting 0B
+ 4f4fb700ef54 Waiting 0B
+ 0224df9f1bcf Waiting 0B
+ 02707968de90 Waiting 0B
+ 848fdfcb2e1a Waiting 0B
+ c6f78c17d0bb Waiting 0B
+ 3f66138d7456 Waiting 0B
+ e3e428093f5e Downloading 130.6kB
+ 286d8c291daa Downloading 248B
+ 286d8c291daa Verifying Checksum 0B
+ 286d8c291daa Download complete 0B
+ 30cf67d7101c Downloading 16.38kB
+ e3e428093f5e Downloading 4.935MB
+ 30cf67d7101c Downloading 780.1kB
+ e3e428093f5e Verifying Checksum 0B
+ e3e428093f5e Download complete 0B
+ 30cf67d7101c Verifying Checksum 0B
+ 30cf67d7101c Download complete 0B
+ 30cf67d7101c Extracting 32.77kB
+ a3a23ca71dd1 Downloading 117B
+ a3a23ca71dd1 Verifying Checksum 0B
+ a3a23ca71dd1 Download complete 0B
+ 30cf67d7101c Extracting 1.016MB
+ 30cf67d7101c Extracting 1.29MB
+ 30cf67d7101c Pull complete 0B
+ e3e428093f5e Extracting 131.1kB
+ 4f4fb700ef54 Downloading 32B
+ 4f4fb700ef54 Verifying Checksum 0B
+ 4f4fb700ef54 Download complete 0B
+ 848fdfcb2e1a Downloading 137B
+ 848fdfcb2e1a Verifying Checksum 0B
+ 848fdfcb2e1a Download complete 0B
+ e3e428093f5e Extracting 3.277MB
+ 10ac8d412df4 Download complete 0B
+ e3e428093f5e Extracting 6.291MB
+ e3cb92aad6a3 Downloading 16.38kB
+ d10cb24bdc6f Downloading 534.3kB
+ e3e428093f5e Extracting 9.437MB
+ e3cb92aad6a3 Verifying Checksum 0B
+ e3cb92aad6a3 Download complete 0B
+ 02707968de90 Downloading 529.5kB
+ d10cb24bdc6f Downloading 4.822MB
+ e3e428093f5e Extracting 10.75MB
+ 02707968de90 Downloading 5.835MB
+ d10cb24bdc6f Downloading 8.041MB
+ e3e428093f5e Extracting 12.12MB
+ e3e428093f5e Pull complete 0B
+ 02707968de90 Downloading 10.62MB
+ 286d8c291daa Extracting 248B
+ 286d8c291daa Extracting 248B
+ c6f78c17d0bb Downloading 540.7kB
+ 286d8c291daa Pull complete 0B
+ a3a23ca71dd1 Extracting 117B
+ a3a23ca71dd1 Extracting 117B
+ d10cb24bdc6f Downloading 10.7MB
+ a3a23ca71dd1 Pull complete 0B
+ 4f4fb700ef54 Extracting 32B
+ 4f4fb700ef54 Extracting 32B
+ 4f4fb700ef54 Pull complete 0B
+ 848fdfcb2e1a Extracting 137B
+ 848fdfcb2e1a Extracting 137B
+ 02707968de90 Downloading 14.35MB
+ c6f78c17d0bb Downloading 5.328MB
+ 848fdfcb2e1a Pull complete 0B
+ 10ac8d412df4 Extracting 190B
+ 10ac8d412df4 Extracting 190B
+ 10ac8d412df4 Pull complete 0B
+ d10cb24bdc6f Downloading 12.3MB
+ 02707968de90 Downloading 17.04MB
+ c6f78c17d0bb Downloading 9.616MB
+ d10cb24bdc6f Downloading 13.36MB
+ 02707968de90 Downloading 19.7MB
+ c6f78c17d0bb Downloading 13.9MB
+ d10cb24bdc6f Downloading 14.98MB
+ c6f78c17d0bb Downloading 18.18MB
+ 02707968de90 Downloading 22.35MB
+ 02707968de90 Downloading 25.04MB
+ c6f78c17d0bb Downloading 23.01MB
+ d10cb24bdc6f Downloading 16.58MB
+ 02707968de90 Downloading 27.72MB
+ c6f78c17d0bb Downloading 27.84MB
+ d10cb24bdc6f Downloading 18.19MB
+ 02707968de90 Downloading 30.38MB
+ c6f78c17d0bb Downloading 32.66MB
+ d10cb24bdc6f Downloading 19.79MB
+ c6f78c17d0bb Downloading 35.88MB
+ 02707968de90 Downloading 33.05MB
+ d10cb24bdc6f Downloading 20.86MB
+ c6f78c17d0bb Downloading 39.09MB
+ 02707968de90 Downloading 35.19MB
+ d10cb24bdc6f Downloading 21.93MB
+ 02707968de90 Downloading 37.32MB
+ c6f78c17d0bb Downloading 42.84MB
+ d10cb24bdc6f Downloading 23.01MB
+ c6f78c17d0bb Downloading 45.52MB
+ 02707968de90 Downloading 39.47MB
+ d10cb24bdc6f Downloading 24.07MB
+ c6f78c17d0bb Downloading 48.2MB
+ 02707968de90 Downloading 41.08MB
+ d10cb24bdc6f Downloading 25.14MB
+ c6f78c17d0bb Downloading 50.86MB
+ 02707968de90 Downloading 43.21MB
+ d10cb24bdc6f Downloading 26.2MB
+ c6f78c17d0bb Downloading 53.54MB
+ 02707968de90 Downloading 45.36MB
+ d10cb24bdc6f Downloading 27.28MB
+ c6f78c17d0bb Downloading 56.22MB
+ d10cb24bdc6f Downloading 28.35MB
+ 02707968de90 Downloading 47.51MB
+ c6f78c17d0bb Downloading 58.9MB
+ 02707968de90 Downloading 49.65MB
+ d10cb24bdc6f Downloading 29.96MB
+ c6f78c17d0bb Downloading 62.1MB
+ 02707968de90 Downloading 51.78MB
+ c6f78c17d0bb Downloading 65.32MB
+ d10cb24bdc6f Downloading 31.57MB
+ 02707968de90 Downloading 53.89MB
+ d10cb24bdc6f Downloading 32.64MB
+ c6f78c17d0bb Downloading 68MB
+ 02707968de90 Downloading 56.04MB
+ d10cb24bdc6f Downloading 33.72MB
+ c6f78c17d0bb Downloading 70.16MB
+ 02707968de90 Downloading 58.18MB
+ d10cb24bdc6f Downloading 34.79MB
+ c6f78c17d0bb Downloading 72.3MB
+ 02707968de90 Downloading 60.85MB
+ c6f78c17d0bb Downloading 74.97MB
+ d10cb24bdc6f Downloading 36.4MB
+ 02707968de90 Downloading 63.52MB
+ c6f78c17d0bb Downloading 77.63MB
+ d10cb24bdc6f Downloading 38.01MB
+ 02707968de90 Downloading 66.2MB
+ c6f78c17d0bb Downloading 80.31MB
+ d10cb24bdc6f Downloading 39.62MB
+ 02707968de90 Downloading 68.88MB
+ c6f78c17d0bb Downloading 82.97MB
+ d10cb24bdc6f Downloading 41.23MB
+ 02707968de90 Downloading 71.57MB
+ c6f78c17d0bb Downloading 85.64MB
+ 02707968de90 Downloading 74.25MB
+ d10cb24bdc6f Downloading 42.82MB
+ c6f78c17d0bb Downloading 88.33MB
+ 02707968de90 Downloading 76.93MB
+ d10cb24bdc6f Downloading 44.43MB
+ c6f78c17d0bb Downloading 90.99MB
+ d10cb24bdc6f Downloading 46.04MB
+ 02707968de90 Downloading 80.14MB
+ c6f78c17d0bb Downloading 93.67MB
+ 02707968de90 Downloading 83.36MB
+ d10cb24bdc6f Downloading 48.18MB
+ c6f78c17d0bb Downloading 96.33MB
+ 02707968de90 Downloading 86.57MB
+ d10cb24bdc6f Downloading 50.32MB
+ c6f78c17d0bb Downloading 99.54MB
+ 02707968de90 Downloading 89.79MB
+ c6f78c17d0bb Downloading 102.8MB
+ d10cb24bdc6f Downloading 52.45MB
+ c6f78c17d0bb Verifying Checksum 0B
+ c6f78c17d0bb Download complete 0B
+ 02707968de90 Downloading 93MB
+ d10cb24bdc6f Downloading 54.59MB
+ 02707968de90 Downloading 96.21MB
+ d10cb24bdc6f Downloading 56.74MB
+ 3f66138d7456 Downloading 16.38kB
+ 02707968de90 Downloading 99.41MB
+ 3f66138d7456 Verifying Checksum 0B
+ 3f66138d7456 Download complete 0B
+ d10cb24bdc6f Downloading 58.88MB
+ 02707968de90 Downloading 102.6MB
+ d10cb24bdc6f Downloading 61.03MB
+ 02707968de90 Downloading 105.8MB
+ 5251452cc0ee Download complete 0B
+ d10cb24bdc6f Downloading 63.18MB
+ 02707968de90 Downloading 109.6MB
+ d10cb24bdc6f Downloading 65.86MB
+ 0224df9f1bcf Downloading 32.77kB
+ 02707968de90 Downloading 113.3MB
+ d10cb24bdc6f Downloading 68.54MB
+ 0224df9f1bcf Downloading 1.86MB
+ 0224df9f1bcf Download complete 0B
+ 02707968de90 Downloading 117.1MB
+ d10cb24bdc6f Downloading 71.22MB
+ 02707968de90 Downloading 120.8MB
+ d10cb24bdc6f Downloading 73.9MB
+ 02707968de90 Downloading 124.6MB
+ d10cb24bdc6f Downloading 76.58MB
+ 02707968de90 Downloading 128.3MB
+ d10cb24bdc6f Downloading 79.26MB
+ 02707968de90 Downloading 132.1MB
+ d10cb24bdc6f Downloading 81.94MB
+ 02707968de90 Downloading 135.8MB
+ d10cb24bdc6f Downloading 84.6MB
+ 02707968de90 Downloading 140.1MB
+ d10cb24bdc6f Downloading 87.28MB
+ 02707968de90 Downloading 144.4MB
+ d10cb24bdc6f Downloading 89.97MB
+ 02707968de90 Downloading 148.1MB
+ d10cb24bdc6f Downloading 92.64MB
+ 02707968de90 Downloading 152.4MB
+ d10cb24bdc6f Downloading 95.84MB
+ 02707968de90 Downloading 156.7MB
+ d10cb24bdc6f Downloading 99.06MB
+ 02707968de90 Downloading 161MB
+ d10cb24bdc6f Downloading 102.3MB
+ 02707968de90 Downloading 165.3MB
+ d10cb24bdc6f Downloading 105.5MB
+ 02707968de90 Downloading 169.5MB
+ d10cb24bdc6f Downloading 108.7MB
+ 02707968de90 Downloading 173.8MB
+ d10cb24bdc6f Downloading 111.9MB
+ 02707968de90 Downloading 178.1MB
+ d10cb24bdc6f Downloading 115.6MB
+ 02707968de90 Downloading 182.9MB
+ d10cb24bdc6f Downloading 118.9MB
+ 02707968de90 Downloading 187.7MB
+ d10cb24bdc6f Downloading 122.6MB
+ 02707968de90 Downloading 192.5MB
+ d10cb24bdc6f Downloading 126.4MB
+ 02707968de90 Downloading 197.3MB
+ d10cb24bdc6f Downloading 130.1MB
+ 02707968de90 Downloading 202.1MB
+ d10cb24bdc6f Downloading 133.9MB
+ 02707968de90 Downloading 206.9MB
+ d10cb24bdc6f Downloading 137.6MB
+ 02707968de90 Downloading 211.7MB
+ d10cb24bdc6f Downloading 141.4MB
+ 02707968de90 Downloading 216.5MB
+ d10cb24bdc6f Downloading 145.1MB
+ 02707968de90 Downloading 221.3MB
+ d10cb24bdc6f Downloading 148.9MB
+ 02707968de90 Downloading 226.1MB
+ d10cb24bdc6f Downloading 153.1MB
+ 02707968de90 Downloading 231MB
+ d10cb24bdc6f Downloading 157.4MB
+ 02707968de90 Downloading 236.3MB
+ d10cb24bdc6f Downloading 161.7MB
+ 02707968de90 Downloading 241.7MB
+ d10cb24bdc6f Downloading 166MB
+ 02707968de90 Downloading 247MB
+ d10cb24bdc6f Downloading 170.2MB
+ 02707968de90 Downloading 250.8MB
+ d10cb24bdc6f Downloading 172.4MB
+ 02707968de90 Downloading 253.5MB
+ d10cb24bdc6f Downloading 174.5MB
+ 02707968de90 Downloading 255.6MB
+ d10cb24bdc6f Downloading 177.2MB
+ 02707968de90 Downloading 257.7MB
+ d10cb24bdc6f Downloading 179.9MB
+ 02707968de90 Downloading 259.9MB
+ 02707968de90 Downloading 262MB
+ d10cb24bdc6f Downloading 182.5MB
+ 02707968de90 Downloading 264.2MB
+ d10cb24bdc6f Downloading 185.2MB
+ 02707968de90 Downloading 266.8MB
+ d10cb24bdc6f Downloading 187.9MB
+ d10cb24bdc6f Downloading 190.6MB
+ 02707968de90 Downloading 269.5MB
+ d10cb24bdc6f Downloading 193.2MB
+ 02707968de90 Downloading 272.2MB
+ d10cb24bdc6f Downloading 195.9MB
+ 02707968de90 Downloading 274.9MB
+ d10cb24bdc6f Downloading 199.1MB
+ 02707968de90 Downloading 277.5MB
+ d10cb24bdc6f Downloading 202.3MB
+ 02707968de90 Downloading 280.2MB
+ d10cb24bdc6f Downloading 205.6MB
+ 02707968de90 Downloading 282.9MB
+ 02707968de90 Downloading 285.6MB
+ d10cb24bdc6f Downloading 208.8MB
+ d10cb24bdc6f Downloading 212MB
+ 02707968de90 Downloading 288.8MB
+ d10cb24bdc6f Downloading 215.2MB
+ 02707968de90 Downloading 292MB
+ d10cb24bdc6f Downloading 218.4MB
+ 02707968de90 Downloading 295.2MB
+ d10cb24bdc6f Downloading 221.6MB
+ 02707968de90 Downloading 298.5MB
+ d10cb24bdc6f Downloading 224.8MB
+ 02707968de90 Downloading 301.7MB
+ d10cb24bdc6f Downloading 228.6MB
+ 02707968de90 Downloading 304.9MB
+ d10cb24bdc6f Downloading 232.3MB
+ 02707968de90 Downloading 308.1MB
+ d10cb24bdc6f Downloading 236.1MB
+ 02707968de90 Downloading 311.3MB
+ d10cb24bdc6f Downloading 239.8MB
+ 02707968de90 Downloading 314.5MB
+ d10cb24bdc6f Downloading 243.5MB
+ 02707968de90 Downloading 318.2MB
+ d10cb24bdc6f Downloading 247.3MB
+ 02707968de90 Downloading 321.5MB
+ d10cb24bdc6f Downloading 251MB
+ 02707968de90 Downloading 325.2MB
+ d10cb24bdc6f Downloading 254.8MB
+ 02707968de90 Downloading 328.9MB
+ d10cb24bdc6f Downloading 259MB
+ 02707968de90 Downloading 332.7MB
+ d10cb24bdc6f Downloading 263.3MB
+ 02707968de90 Downloading 336.5MB
+ d10cb24bdc6f Downloading 267.6MB
+ 02707968de90 Downloading 340.2MB
+ 02707968de90 Downloading 344MB
+ d10cb24bdc6f Downloading 271.9MB
+ 02707968de90 Downloading 347.7MB
+ d10cb24bdc6f Downloading 275.7MB
+ d10cb24bdc6f Downloading 279.4MB
+ 02707968de90 Downloading 350.9MB
+ d10cb24bdc6f Downloading 282.6MB
+ 02707968de90 Downloading 354.1MB
+ d10cb24bdc6f Downloading 285.8MB
+ 02707968de90 Downloading 357.3MB
+ d10cb24bdc6f Downloading 289MB
+ 02707968de90 Downloading 360.5MB
+ d10cb24bdc6f Downloading 292.2MB
+ 02707968de90 Downloading 363.7MB
+ d10cb24bdc6f Downloading 295.4MB
+ 02707968de90 Downloading 366.9MB
+ d10cb24bdc6f Downloading 299.2MB
+ 02707968de90 Downloading 370.1MB
+ d10cb24bdc6f Downloading 302.9MB
+ 02707968de90 Downloading 373.3MB
+ d10cb24bdc6f Downloading 306.7MB
+ 02707968de90 Downloading 376.6MB
+ d10cb24bdc6f Downloading 310.4MB
+ 02707968de90 Downloading 380.3MB
+ d10cb24bdc6f Downloading 313.1MB
+ 02707968de90 Downloading 384MB
+ d10cb24bdc6f Downloading 315.8MB
+ 02707968de90 Downloading 387.8MB
+ d10cb24bdc6f Downloading 318.4MB
+ 02707968de90 Downloading 391.5MB
+ d10cb24bdc6f Downloading 321.1MB
+ 02707968de90 Downloading 395.3MB
+ d10cb24bdc6f Downloading 324.3MB
+ 02707968de90 Downloading 399MB
+ 02707968de90 Downloading 402.8MB
+ d10cb24bdc6f Downloading 327.6MB
+ 02707968de90 Downloading 406.5MB
+ d10cb24bdc6f Downloading 330.8MB
+ 02707968de90 Downloading 410.3MB
+ d10cb24bdc6f Downloading 334MB
+ 02707968de90 Downloading 414MB
+ d10cb24bdc6f Downloading 337.2MB
+ 02707968de90 Downloading 418.3MB
+ d10cb24bdc6f Downloading 340.4MB
+ 02707968de90 Downloading 422.6MB
+ d10cb24bdc6f Verifying Checksum 0B
+ d10cb24bdc6f Download complete 0B
+ d10cb24bdc6f Extracting 557.1kB
+ 02707968de90 Downloading 426.9MB
+ d10cb24bdc6f Extracting 13.37MB
+ 02707968de90 Downloading 431.2MB
+ d10cb24bdc6f Extracting 22.28MB
+ 02707968de90 Downloading 435.4MB
+ d10cb24bdc6f Extracting 31.2MB
+ 02707968de90 Downloading 439.7MB
+ d10cb24bdc6f Extracting 37.88MB
+ 02707968de90 Downloading 444MB
+ d10cb24bdc6f Extracting 45.12MB
+ 02707968de90 Downloading 448.3MB
+ d10cb24bdc6f Extracting 55.15MB
+ 02707968de90 Downloading 453.1MB
+ d10cb24bdc6f Extracting 65.73MB
+ 02707968de90 Downloading 458MB
+ d10cb24bdc6f Extracting 66.85MB
+ 02707968de90 Downloading 462.8MB
+ 02707968de90 Downloading 467.6MB
+ d10cb24bdc6f Extracting 67.96MB
+ 02707968de90 Downloading 472.4MB
+ d10cb24bdc6f Extracting 69.07MB
+ 02707968de90 Downloading 477.2MB
+ 02707968de90 Downloading 482.1MB
+ 02707968de90 Downloading 486.9MB
+ d10cb24bdc6f Extracting 70.19MB
+ 02707968de90 Downloading 491.7MB
+ d10cb24bdc6f Extracting 72.42MB
+ 02707968de90 Downloading 497MB
+ d10cb24bdc6f Extracting 82.44MB
+ 02707968de90 Downloading 502.4MB
+ d10cb24bdc6f Extracting 90.8MB
+ 02707968de90 Downloading 507.7MB
+ d10cb24bdc6f Extracting 91.36MB
+ 02707968de90 Downloading 513.1MB
+ d10cb24bdc6f Extracting 96.93MB
+ 02707968de90 Downloading 518.4MB
+ d10cb24bdc6f Extracting 108.1MB
+ 02707968de90 Downloading 523.8MB
+ d10cb24bdc6f Extracting 119.2MB
+ 02707968de90 Downloading 529.1MB
+ d10cb24bdc6f Extracting 128.7MB
+ 02707968de90 Downloading 534.4MB
+ d10cb24bdc6f Extracting 137MB
+ 02707968de90 Downloading 540.3MB
+ d10cb24bdc6f Extracting 148.2MB
+ 02707968de90 Downloading 545.7MB
+ d10cb24bdc6f Extracting 161.5MB
+ 02707968de90 Downloading 551.6MB
+ d10cb24bdc6f Extracting 176MB
+ 02707968de90 Downloading 557.4MB
+ d10cb24bdc6f Extracting 190MB
+ 02707968de90 Downloading 563.3MB
+ d10cb24bdc6f Extracting 205.6MB
+ 02707968de90 Downloading 569.2MB
+ d10cb24bdc6f Extracting 216.1MB
+ 02707968de90 Downloading 575.1MB
+ d10cb24bdc6f Extracting 227.8MB
+ 02707968de90 Downloading 581MB
+ d10cb24bdc6f Extracting 240.6MB
+ 02707968de90 Downloading 586.9MB
+ d10cb24bdc6f Extracting 252.3MB
+ 02707968de90 Downloading 593.3MB
+ d10cb24bdc6f Extracting 264MB
+ 02707968de90 Downloading 599.7MB
+ d10cb24bdc6f Extracting 274.1MB
+ 02707968de90 Downloading 606.1MB
+ d10cb24bdc6f Extracting 282.4MB
+ 02707968de90 Downloading 612.5MB
+ d10cb24bdc6f Extracting 286.3MB
+ 02707968de90 Downloading 619MB
+ d10cb24bdc6f Extracting 298.6MB
+ 02707968de90 Downloading 625.4MB
+ d10cb24bdc6f Extracting 311.4MB
+ 02707968de90 Downloading 631.8MB
+ d10cb24bdc6f Extracting 324.2MB
+ 02707968de90 Downloading 638.2MB
+ d10cb24bdc6f Extracting 331.4MB
+ 02707968de90 Downloading 644.6MB
+ 02707968de90 Downloading 651MB
+ d10cb24bdc6f Extracting 332.6MB
+ 02707968de90 Downloading 658MB
+ 02707968de90 Downloading 664.9MB
+ d10cb24bdc6f Extracting 336.5MB
+ 02707968de90 Downloading 671.9MB
+ d10cb24bdc6f Extracting 337.6MB
+ 02707968de90 Downloading 678.9MB
+ d10cb24bdc6f Extracting 339.2MB
+ 02707968de90 Downloading 685.3MB
+ d10cb24bdc6f Extracting 340.9MB
+ 02707968de90 Downloading 690.6MB
+ 02707968de90 Downloading 696MB
+ d10cb24bdc6f Extracting 342MB
+ 02707968de90 Downloading 701.4MB
+ 02707968de90 Downloading 705.6MB
+ 02707968de90 Downloading 709.4MB
+ d10cb24bdc6f Extracting 343.1MB
+ d10cb24bdc6f Extracting 343.2MB
+ 02707968de90 Downloading 711.5MB
+ d10cb24bdc6f Pull complete 0B
+ e3cb92aad6a3 Extracting 32.77kB
+ e3cb92aad6a3 Extracting 403.3kB
+ e3cb92aad6a3 Extracting 403.3kB
+ e3cb92aad6a3 Pull complete 0B
+ 02707968de90 Downloading 713.6MB
+ 02707968de90 Downloading 715.8MB
+ 02707968de90 Downloading 717.9MB
+ 02707968de90 Downloading 720.1MB
+ 02707968de90 Downloading 722.2MB
+ 02707968de90 Downloading 724.9MB
+ 02707968de90 Downloading 727.6MB
+ 02707968de90 Downloading 730.3MB
+ 02707968de90 Downloading 732.9MB
+ 02707968de90 Downloading 735.6MB
+ 02707968de90 Downloading 738.3MB
+ 02707968de90 Downloading 741MB
+ 02707968de90 Downloading 743.6MB
+ 02707968de90 Downloading 746.9MB
+ 02707968de90 Downloading 750.1MB
+ 02707968de90 Downloading 753.3MB
+ 02707968de90 Downloading 756.5MB
+ 02707968de90 Downloading 759.7MB
+ 02707968de90 Downloading 762.9MB
+ 02707968de90 Downloading 766.1MB
+ 02707968de90 Downloading 769.3MB
+ 02707968de90 Downloading 772.5MB
+ 02707968de90 Downloading 776.3MB
+ 02707968de90 Downloading 780MB
+ 02707968de90 Downloading 783.8MB
+ 02707968de90 Downloading 787.5MB
+ 02707968de90 Downloading 790.7MB
+ 02707968de90 Downloading 792.9MB
+ 02707968de90 Downloading 795MB
+ 02707968de90 Downloading 797.2MB
+ 02707968de90 Downloading 799.3MB
+ 02707968de90 Downloading 801.5MB
+ 02707968de90 Downloading 803.6MB
+ 02707968de90 Downloading 805.7MB
+ 02707968de90 Downloading 808.4MB
+ 02707968de90 Downloading 811.1MB
+ 02707968de90 Downloading 813.8MB
+ 02707968de90 Downloading 816.4MB
+ 02707968de90 Downloading 819.1MB
+ 02707968de90 Downloading 821.8MB
+ 02707968de90 Downloading 824.5MB
+ 02707968de90 Downloading 827.7MB
+ 02707968de90 Downloading 830.9MB
+ 02707968de90 Downloading 834.1MB
+ 02707968de90 Downloading 837.3MB
+ 02707968de90 Downloading 840.5MB
+ 02707968de90 Downloading 843.8MB
+ 02707968de90 Downloading 847MB
+ 02707968de90 Downloading 850.2MB
+ 02707968de90 Downloading 853.4MB
+ 02707968de90 Downloading 857.2MB
+ 02707968de90 Downloading 861MB
+ 02707968de90 Downloading 864.7MB
+ 02707968de90 Downloading 868.4MB
+ 02707968de90 Downloading 872.2MB
+ 02707968de90 Downloading 875.9MB
+ 02707968de90 Downloading 879.6MB
+ 02707968de90 Downloading 883.4MB
+ 02707968de90 Downloading 887.2MB
+ 02707968de90 Downloading 891MB
+ 02707968de90 Downloading 895.2MB
+ 02707968de90 Downloading 899.5MB
+ 02707968de90 Downloading 903.8MB
+ 02707968de90 Downloading 908.1MB
+ 02707968de90 Downloading 912.4MB
+ 02707968de90 Downloading 916.6MB
+ 02707968de90 Downloading 920.9MB
+ 02707968de90 Downloading 925.2MB
+ 02707968de90 Downloading 930MB
+ 02707968de90 Downloading 934.8MB
+ 02707968de90 Downloading 939.7MB
+ 02707968de90 Downloading 943.9MB
+ 02707968de90 Downloading 945.5MB
+ 02707968de90 Downloading 947.1MB
+ 02707968de90 Downloading 948.7MB
+ 02707968de90 Downloading 950.3MB
+ 02707968de90 Downloading 951.9MB
+ 02707968de90 Downloading 954.1MB
+ 02707968de90 Downloading 954.6MB
+ 02707968de90 Downloading 959.4MB
+ 02707968de90 Downloading 964.2MB
+ 02707968de90 Downloading 966.8MB
+ 02707968de90 Downloading 971.6MB
+ 02707968de90 Downloading 975.4MB
+ 02707968de90 Downloading 979.1MB
+ 02707968de90 Downloading 983.3MB
+ 02707968de90 Downloading 986MB
+ 02707968de90 Downloading 990.3MB
+ 02707968de90 Downloading 994.5MB
+ 02707968de90 Downloading 996.7MB
+ 02707968de90 Downloading 1.001GB
+ 02707968de90 Downloading 1.005GB
+ 02707968de90 Downloading 1.008GB
+ 02707968de90 Downloading 1.013GB
+ 02707968de90 Downloading 1.017GB
+ 02707968de90 Downloading 1.023GB
+ 02707968de90 Downloading 1.028GB
+ 02707968de90 Downloading 1.032GB
+ 02707968de90 Downloading 1.037GB
+ 02707968de90 Downloading 1.038GB
+ 02707968de90 Downloading 1.043GB
+ 02707968de90 Downloading 1.048GB
+ 02707968de90 Downloading 1.05GB
+ 02707968de90 Downloading 1.055GB
+ 02707968de90 Downloading 1.059GB
+ 02707968de90 Downloading 1.065GB
+ 02707968de90 Downloading 1.07GB
+ 02707968de90 Downloading 1.074GB
+ 02707968de90 Downloading 1.078GB
+ 02707968de90 Downloading 1.08GB
+ 02707968de90 Downloading 1.086GB
+ 02707968de90 Downloading 1.091GB
+ 02707968de90 Downloading 1.097GB
+ 02707968de90 Downloading 1.102GB
+ 02707968de90 Downloading 1.108GB
+ 02707968de90 Downloading 1.112GB
+ 02707968de90 Downloading 1.117GB
+ 02707968de90 Downloading 1.121GB
+ 02707968de90 Downloading 1.123GB
+ 02707968de90 Downloading 1.129GB
+ 02707968de90 Downloading 1.133GB
+ 02707968de90 Downloading 1.138GB
+ 02707968de90 Downloading 1.143GB
+ 02707968de90 Downloading 1.148GB
+ 02707968de90 Downloading 1.152GB
+ 02707968de90 Verifying Checksum 0B
+ 02707968de90 Download complete 0B
+ 02707968de90 Extracting 557.1kB
+ 02707968de90 Extracting 25.07MB
+ 02707968de90 Extracting 50.14MB
+ 02707968de90 Extracting 75.76MB
+ 02707968de90 Extracting 100.3MB
+ 02707968de90 Extracting 118.1MB
+ 02707968de90 Extracting 140.9MB
+ 02707968de90 Extracting 163.8MB
+ 02707968de90 Extracting 188.8MB
+ 02707968de90 Extracting 213.9MB
+ 02707968de90 Extracting 239.5MB
+ 02707968de90 Extracting 251.8MB
+ 02707968de90 Extracting 255.7MB
+ 02707968de90 Extracting 260.7MB
+ 02707968de90 Extracting 263.5MB
+ 02707968de90 Extracting 264.6MB
+ 02707968de90 Extracting 271.3MB
+ 02707968de90 Extracting 280.2MB
+ 02707968de90 Extracting 292.5MB
+ 02707968de90 Extracting 299.7MB
+ 02707968de90 Extracting 301.4MB
+ 02707968de90 Extracting 312.5MB
+ 02707968de90 Extracting 317MB
+ 02707968de90 Extracting 318.6MB
+ 02707968de90 Extracting 320.3MB
+ 02707968de90 Extracting 323.1MB
+ 02707968de90 Extracting 324.8MB
+ 02707968de90 Extracting 326.4MB
+ 02707968de90 Extracting 328.7MB
+ 02707968de90 Extracting 330.3MB
+ 02707968de90 Extracting 333.1MB
+ 02707968de90 Extracting 334.8MB
+ 02707968de90 Extracting 343.7MB
+ 02707968de90 Extracting 356.5MB
+ 02707968de90 Extracting 359.9MB
+ 02707968de90 Extracting 368.8MB
+ 02707968de90 Extracting 378.8MB
+ 02707968de90 Extracting 385.5MB
+ 02707968de90 Extracting 397.7MB
+ 02707968de90 Extracting 409.4MB
+ 02707968de90 Extracting 422.2MB
+ 02707968de90 Extracting 433.9MB
+ 02707968de90 Extracting 438.4MB
+ 02707968de90 Extracting 440.1MB
+ 02707968de90 Extracting 441.2MB
+ 02707968de90 Extracting 444MB
+ 02707968de90 Extracting 445.6MB
+ 02707968de90 Extracting 446.8MB
+ 02707968de90 Extracting 454MB
+ 02707968de90 Extracting 459.6MB
+ 02707968de90 Extracting 461.2MB
+ 02707968de90 Extracting 463.5MB
+ 02707968de90 Extracting 464.6MB
+ 02707968de90 Extracting 465.7MB
+ 02707968de90 Extracting 466.3MB
+ 02707968de90 Extracting 466.8MB
+ 02707968de90 Extracting 468.5MB
+ 02707968de90 Extracting 472.4MB
+ 02707968de90 Extracting 484.6MB
+ 02707968de90 Extracting 496.9MB
+ 02707968de90 Extracting 509.1MB
+ 02707968de90 Extracting 516.9MB
+ 02707968de90 Extracting 526.4MB
+ 02707968de90 Extracting 534.2MB
+ 02707968de90 Extracting 536.4MB
+ 02707968de90 Extracting 539.2MB
+ 02707968de90 Extracting 540.3MB
+ 02707968de90 Extracting 541.5MB
+ 02707968de90 Extracting 542.6MB
+ 02707968de90 Extracting 544.2MB
+ 02707968de90 Extracting 545.9MB
+ 02707968de90 Extracting 547.6MB
+ 02707968de90 Extracting 552MB
+ 02707968de90 Extracting 554.8MB
+ 02707968de90 Extracting 555.4MB
+ 02707968de90 Extracting 558.2MB
+ 02707968de90 Extracting 560.4MB
+ 02707968de90 Extracting 569.3MB
+ 02707968de90 Extracting 579.9MB
+ 02707968de90 Extracting 587.1MB
+ 02707968de90 Extracting 588.3MB
+ 02707968de90 Extracting 600.5MB
+ 02707968de90 Extracting 611.1MB
+ 02707968de90 Extracting 618.9MB
+ 02707968de90 Extracting 619.4MB
+ 02707968de90 Extracting 621.7MB
+ 02707968de90 Extracting 628.4MB
+ 02707968de90 Extracting 631.1MB
+ 02707968de90 Extracting 633.4MB
+ 02707968de90 Extracting 634.5MB
+ 02707968de90 Extracting 635.6MB
+ 02707968de90 Extracting 641.7MB
+ 02707968de90 Extracting 643.4MB
+ 02707968de90 Extracting 655.7MB
+ 02707968de90 Extracting 667.4MB
+ 02707968de90 Extracting 681.8MB
+ 02707968de90 Extracting 689.6MB
+ 02707968de90 Extracting 693.5MB
+ 02707968de90 Extracting 700.8MB
+ 02707968de90 Extracting 710.2MB
+ 02707968de90 Extracting 713.6MB
+ 02707968de90 Extracting 718.6MB
+ 02707968de90 Extracting 730.3MB
+ 02707968de90 Extracting 740.3MB
+ 02707968de90 Extracting 750.9MB
+ 02707968de90 Extracting 753.7MB
+ 02707968de90 Extracting 758.7MB
+ 02707968de90 Extracting 759.8MB
+ 02707968de90 Extracting 760.9MB
+ 02707968de90 Extracting 765.4MB
+ 02707968de90 Extracting 769.3MB
+ 02707968de90 Extracting 793.2MB
+ 02707968de90 Extracting 798.8MB
+ 02707968de90 Extracting 801MB
+ 02707968de90 Extracting 804.9MB
+ 02707968de90 Extracting 806.1MB
+ 02707968de90 Extracting 810MB
+ 02707968de90 Extracting 814.4MB
+ 02707968de90 Extracting 818.9MB
+ 02707968de90 Extracting 825.6MB
+ 02707968de90 Extracting 830MB
+ 02707968de90 Extracting 840MB
+ 02707968de90 Extracting 841.7MB
+ 02707968de90 Extracting 842.8MB
+ 02707968de90 Extracting 845.6MB
+ 02707968de90 Extracting 847.8MB
+ 02707968de90 Extracting 849MB
+ 02707968de90 Extracting 852.3MB
+ 02707968de90 Extracting 855.1MB
+ 02707968de90 Extracting 857.3MB
+ 02707968de90 Extracting 861.8MB
+ 02707968de90 Extracting 870.7MB
+ 02707968de90 Extracting 878.5MB
+ 02707968de90 Extracting 884.6MB
+ 02707968de90 Extracting 891.3MB
+ 02707968de90 Extracting 894.1MB
+ 02707968de90 Extracting 895.7MB
+ 02707968de90 Extracting 897.4MB
+ 02707968de90 Extracting 899.6MB
+ 02707968de90 Extracting 901.9MB
+ 02707968de90 Extracting 903.5MB
+ 02707968de90 Extracting 905.2MB
+ 02707968de90 Extracting 907.4MB
+ 02707968de90 Extracting 909.7MB
+ 02707968de90 Extracting 911.9MB
+ 02707968de90 Extracting 914.1MB
+ 02707968de90 Extracting 917.5MB
+ 02707968de90 Extracting 920.8MB
+ 02707968de90 Extracting 926.4MB
+ 02707968de90 Extracting 928.6MB
+ 02707968de90 Extracting 932MB
+ 02707968de90 Extracting 933.6MB
+ 02707968de90 Extracting 934.7MB
+ 02707968de90 Extracting 936.4MB
+ 02707968de90 Extracting 947.6MB
+ 02707968de90 Extracting 953.1MB
+ 02707968de90 Extracting 954.8MB
+ 02707968de90 Extracting 956.5MB
+ 02707968de90 Extracting 957.6MB
+ 02707968de90 Extracting 958.1MB
+ 02707968de90 Extracting 958.7MB
+ 02707968de90 Extracting 959.3MB
+ 02707968de90 Extracting 960.4MB
+ 02707968de90 Extracting 960.9MB
+ 02707968de90 Extracting 961.5MB
+ 02707968de90 Extracting 970.9MB
+ 02707968de90 Extracting 983.2MB
+ 02707968de90 Extracting 994.9MB
+ 02707968de90 Extracting 1.007GB
+ 02707968de90 Extracting 1.019GB
+ 02707968de90 Extracting 1.03GB
+ 02707968de90 Extracting 1.041GB
+ 02707968de90 Extracting 1.052GB
+ 02707968de90 Extracting 1.063GB
+ 02707968de90 Extracting 1.074GB
+ 02707968de90 Extracting 1.077GB
+ 02707968de90 Extracting 1.086GB
+ 02707968de90 Extracting 1.087GB
+ 02707968de90 Extracting 1.09GB
+ 02707968de90 Extracting 1.101GB
+ 02707968de90 Extracting 1.112GB
+ 02707968de90 Extracting 1.119GB
+ 02707968de90 Extracting 1.12GB
+ 02707968de90 Extracting 1.122GB
+ 02707968de90 Extracting 1.124GB
+ 02707968de90 Extracting 1.127GB
+ 02707968de90 Extracting 1.129GB
+ 02707968de90 Extracting 1.13GB
+ 02707968de90 Extracting 1.131GB
+ 02707968de90 Extracting 1.132GB
+ 02707968de90 Extracting 1.133GB
+ 02707968de90 Extracting 1.134GB
+ 02707968de90 Extracting 1.136GB
+ 02707968de90 Extracting 1.138GB
+ 02707968de90 Extracting 1.143GB
+ 02707968de90 Extracting 1.144GB
+ 02707968de90 Extracting 1.146GB
+ 02707968de90 Extracting 1.153GB
+ 02707968de90 Pull complete 0B
+ c6f78c17d0bb Extracting 557.1kB
+ c6f78c17d0bb Extracting 5.571MB
+ c6f78c17d0bb Extracting 9.47MB
+ c6f78c17d0bb Extracting 13.93MB
+ c6f78c17d0bb Extracting 20.05MB
+ c6f78c17d0bb Extracting 23.95MB
+ c6f78c17d0bb Extracting 27.85MB
+ c6f78c17d0bb Extracting 32.31MB
+ c6f78c17d0bb Extracting 36.77MB
+ c6f78c17d0bb Extracting 40.11MB
+ c6f78c17d0bb Extracting 40.67MB
+ c6f78c17d0bb Extracting 41.22MB
+ c6f78c17d0bb Extracting 70.19MB
+ c6f78c17d0bb Extracting 100.8MB
+ c6f78c17d0bb Extracting 104.3MB
+ c6f78c17d0bb Pull complete 0B
+ 3f66138d7456 Extracting 32.77kB
+ 3f66138d7456 Extracting 532.7kB
+ 3f66138d7456 Extracting 532.7kB
+ 3f66138d7456 Pull complete 0B
+ 5251452cc0ee Extracting 2.175kB
+ 5251452cc0ee Extracting 2.175kB
+ 5251452cc0ee Pull complete 0B
+ 0224df9f1bcf Extracting 32.77kB
+ 0224df9f1bcf Extracting 1.835MB
+ 0224df9f1bcf Extracting 1.86MB
+ 0224df9f1bcf Extracting 1.86MB
+ 0224df9f1bcf Pull complete 0B
+ Image ghcr.io/open-webui/open-webui:v0.13.5 Pulled 
+ Network runtime_ollama_default Creating 
+ Volume runtime_ollama_open_webui_data Creating 
+ Volume runtime_ollama_open_webui_data Created 
+ Network runtime_ollama_default Created 
+ Container runtime_ollama Creating 
+ Container runtime_ollama Created 
+ Container runtime_open_webui Creating 
+ Container runtime_open_webui Created 
+ Container runtime_ollama Starting 
+ Container runtime_ollama Started 
+ Container runtime_ollama Waiting 
+ Container runtime_ollama Healthy 
+ Container runtime_open_webui Starting 
+ Container runtime_open_webui Started 
+ Container runtime_ollama Waiting 
+ Container runtime_open_webui Waiting 
+ Container runtime_ollama Healthy 
+ Container runtime_open_webui Healthy 
+==> Descargando el modelo llama3.2:1b (la primera vez tarda)
+[?2026h[?25l[1Gpulling manifest ⠋ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠙ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠹ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠸ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠼ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠴ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠦ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest [K
+pulling 74701a8c35f6: 100% ▕██████████████████▏ 1.3 GB                         [K
+pulling 966de95ca8a6: 100% ▕██████████████████▏ 1.4 KB                         [K
+pulling fcc5a6bec9da: 100% ▕██████████████████▏ 7.7 KB                         [K
+pulling a70ff7e570d9: 100% ▕██████████████████▏ 6.0 KB                         [K
+pulling 4f659a1e86d7: 100% ▕██████████████████▏  485 B                         [K
+verifying sha256 digest [K
+writing manifest [K
+removing unused layers [K
+success [K[?25h[?2026l
+Modelos instalados:
+  - llama3.2:1b  (1.32 GB)
+  - nomic-embed-text:latest  (0.27 GB)
+  - llama3.2:3b  (2.02 GB)
+
+Pregunta: Explica en tres frases qué es un data warehouse y en qué se diferencia de un data lake.
+
+Un data warehouse es un sistema de almacenamiento y procesamiento de datos que se utiliza para almacenar, procesar y analizar grandes cantidades de datos de manera centralizada y estructurada. Se diferencia de un data lake en que un data warehouse tiene un diseño y una estructura específicas para almacenar y procesar los datos, mientras que un data lake es un sistema más general que puede almacenar y procesar cualquier tipo de datos.
+
+[92 tokens en 5.2 s, 54.1 tokens/s]
+
+
+API de Ollama: http://localhost:11434
+Open WebUI:    http://localhost:3010 (admin@example.com / <redactado>)
+Consultas: ./05_consultas.sh
+[ok] API de Ollama responde en localhost:11434
+[ok] Modelo llama3.2:1b instalado en Ollama
+[ok] Generación con el modelo (05_consultas.sh termina bien)
+[ok] Open WebUI responde en localhost:3010/health
+[ok] Open WebUI: el administrador puede iniciar sesión
+[ok] Open WebUI: el modelo llama3.2:1b aparece en su lista
+
+=== Destruir el ejemplo (21:49:57) ===
+ Container runtime_open_webui Stopping 
+ Container runtime_open_webui Stopped 
+ Container runtime_open_webui Removing 
+ Container runtime_open_webui Removed 
+ Container runtime_ollama Stopping 
+ Container runtime_ollama Stopped 
+ Container runtime_ollama Removing 
+ Container runtime_ollama Removed 
+ Volume runtime_ollama_open_webui_data Removing 
+ Network runtime_ollama_default Removing 
+ Volume runtime_ollama_open_webui_data Removed 
+ Network runtime_ollama_default Removed 
+Runtime destruido. Los modelos siguen en su ubicación original (no se borran).
+
+E2E 64 OK

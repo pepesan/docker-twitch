@@ -1,0 +1,34 @@
+== TOP_K=1
+ Container rag_ollama Running 
+ Container rag_pgvector Running 
+ Container rag_qdrant Running 
+ Container rag_ollama Waiting 
+ Container rag_pgvector Waiting 
+ Container rag_ollama Healthy 
+ Container rag_pgvector Healthy 
+ Container rag_vectores-rag-run-a81fa5b1c2f5 Creating 
+ Container rag_vectores-rag-run-a81fa5b1c2f5 Created 
+
+[pgvector] ¿Cuánto tiempo tengo para devolver un producto?
+Para devolver un producto, puedes hacerlo dentro de los 30 días de entrega, sin importar el estado del producto.
+  fuentes:
+    - politica_devoluciones.md (similitud 0.736)
+fuentes que llegan al modelo: 1
+== TOP_K=3
+ Container rag_qdrant Running 
+ Container rag_ollama Running 
+ Container rag_pgvector Running 
+ Container rag_ollama Waiting 
+ Container rag_pgvector Waiting 
+ Container rag_ollama Healthy 
+ Container rag_pgvector Healthy 
+ Container rag_vectores-rag-run-2dc103efff04 Creating 
+ Container rag_vectores-rag-run-2dc103efff04 Created 
+
+[pgvector] ¿Cuánto tiempo tengo para devolver un producto?
+Para devolver un producto, puedes hacerlo en un plazo de 30 días desde la fecha de entrega, siempre y cuando el producto esté sin usar y en su embalaje original.
+  fuentes:
+    - politica_devoluciones.md (similitud 0.736)
+    - politica_devoluciones.md (similitud 0.725)
+    - sintetico_devoluciones_libros.md (similitud 0.702)
+fuentes que llegan al modelo: 3
