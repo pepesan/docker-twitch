@@ -29,7 +29,7 @@ las consultas por ruta funcionan con `spark-sql` sin registrar nada.
 
 | Servicio | Perfil | Función | Puertos publicados | Script de arranque |
 |---|---|---|---|---|
-| `spark-master` | (siempre) | Master del cluster Spark standalone. Recibe las aplicaciones y muestra su estado | `8090` (UI web), `7078` (conexión desde el host) | `./01_launch.sh` |
+| `spark-master` | (siempre) | Master del cluster Spark standalone. Recibe las aplicaciones y muestra su estado | `8090` (UI web), `7078` (publicado; los trabajos usan `spark://spark-master:7077` dentro de la red) | `./01_launch.sh` |
 | `spark-worker` | (siempre) | Worker que ejecuta las aplicaciones. Se registra en el master | `8091` (UI web) | `./01_launch.sh` |
 | `spark` | `jobs` | Contenedor efímero con `spark-submit` y `spark-sql`. Se lanza con `run --rm` para cada trabajo | ninguno | `./04_cargar_lakehouse.sh`, `./05_consultas.sh`, `./07_solucion.sh` |
 
