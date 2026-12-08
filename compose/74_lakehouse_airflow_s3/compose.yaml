@@ -1,0 +1,182 @@
+# Airflow 3.4.0 orquesta la ingesta diaria de liquidaciones: PostgreSQL (origen) -> S3 en Garage (bronze,
+# silver y gold) con Spark standalone. Cada tarea del DAG lanza un spark-submit contra el master.
+name: lakehouse_airflow_s3
+
+x-airflow-common:
+  &airflow-common
+  build:
+    context: .
+    dockerfile: Dockerfile.airflow
+  image: lakehouse-airflow-s3:3.4.0
+  environment:
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@airflow_postgres/airflow
+    AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: "airflow:admin"
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: "http://airflow-api-server:8080/execution/"
+    AIRFLOW__CORE__INTERNAL_API_SECRET_KEY: "${AIRFLOW_INTERNAL_API_SECRET_KEY:?Ejecuta ./00_init.sh antes}"
+    AIRFLOW__API_AUTH__JWT_SECRET: "${AIRFLOW_JWT_SECRET:?Ejecuta ./00_init.sh antes}"
+    AIRFLOW__SCHEDULER__MIN_FILE_PROCESS_INTERVAL: 10
+    # Origen de los datos para la tarea de validación (driver de Spark en el scheduler)
+    ORIGEN_JDBC_URL: "jdbc:postgresql://origen_postgres:5432/ayuntamiento"
+    ORIGEN_USUARIO: origen
+    ORIGEN_CLAVE: origen
+    PYTHONPATH: /opt/airflow/dags
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - ./jobs:/opt/airflow/jobs:ro
+    - ./volumes/logs:/opt/airflow/logs
+    - ./volumes/garage/s3.env:/opt/airflow/config/s3.env:ro
+    # El driver de spark-submit corre dentro de Airflow: necesita el endpoint de Garage
+    - ./config/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+  depends_on:
+    airflow_postgres:
+      condition: service_healthy
+
+services:
+  # Almacenamiento S3 compatible (lago de objetos). Siempre levantado.
+  garage:
+    image: dxflrs/garage:v2.6.0
+    container_name: lakehouse_airflow_garage
+    restart: unless-stopped
+    ports:
+      - "3900:3900"   # API S3
+    volumes:
+      - ./volumes/garage/garage.toml:/etc/garage.toml
+      - ./volumes/garage/meta:/var/lib/garage/meta
+      - ./volumes/garage/data:/var/lib/garage/data
+
+  # Interfaz web de Garage, solo en localhost (sin login en el laboratorio)
+  garage-ui:
+    image: noooste/garage-ui:v0.14.0
+    container_name: lakehouse_airflow_garage_ui
+    restart: unless-stopped
+    depends_on:
+      - garage
+    ports:
+      - "127.0.0.1:8090:8080"
+    volumes:
+      - ./volumes/garage-ui/config.yaml:/app/config.yaml:ro
+      - ./volumes/garage-ui/data:/app/data
+
+  # Origen: la base ayuntamiento con la tabla liquidaciones (datos ficticios y deterministas)
+  origen_postgres:
+    image: postgres:19.0
+    container_name: lakehouse_airflow_origen
+    environment:
+      POSTGRES_USER: origen
+      POSTGRES_PASSWORD: origen
+      POSTGRES_DB: ayuntamiento
+    ports:
+      - "5445:5432"   # acceso desde el host: usuario origen / contraseña origen
+    volumes:
+      - ./volumes/origen:/var/lib/postgresql
+      - ./config/origen:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U origen -d ayuntamiento"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 10s
+
+  # Metadatos de Airflow (no son los datos del lago)
+  airflow_postgres:
+    image: postgres:19.0
+    container_name: lakehouse_airflow_meta
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - airflow_meta:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 5s
+      retries: 5
+      start_period: 10s
+
+  # Spark standalone: el master muestra las aplicaciones en marcha y terminadas (8080)
+  spark-master:
+    build:
+      context: .
+      dockerfile: Dockerfile.spark
+    image: lakehouse-spark-s3:4.1.4
+    container_name: lakehouse_airflow_spark_master
+    restart: unless-stopped
+    user: root
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master --host spark-master --port 7077 --webui-port 8080
+    ports:
+      - "8080:8080"   # UI del master
+      - "7077:7077"   # protocolo del master (spark://spark-master:7077)
+    volumes:
+      - ./config/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+
+  spark-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.spark
+    image: lakehouse-spark-s3:4.1.4
+    container_name: lakehouse_airflow_spark_worker
+    restart: unless-stopped
+    user: root
+    depends_on:
+      - spark-master
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077 --host spark-worker --webui-port 8081
+    ports:
+      - "8081:8081"   # UI del worker
+    volumes:
+      - ./config/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+
+  airflow-init:
+    <<: *airflow-common
+    container_name: lakehouse_airflow_init
+    command: db migrate
+
+  airflow-api-server:
+    <<: *airflow-common
+    container_name: lakehouse_airflow_api
+    ports:
+      - "8088:8080"   # UI de Airflow
+    command: api-server
+    depends_on:
+      airflow_postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+
+  # El scheduler ejecuta las tareas (LocalExecutor). Como driver de Spark en modo cliente,
+  # su nombre de red es el que ven los executors para volver a conectar.
+  airflow-scheduler:
+    <<: *airflow-common
+    container_name: lakehouse_airflow_scheduler
+    command: scheduler
+    depends_on:
+      airflow_postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+      spark-master:
+        condition: service_started
+
+  airflow-dag-processor:
+    <<: *airflow-common
+    container_name: lakehouse_airflow_dag_processor
+    command: dag-processor
+    depends_on:
+      airflow_postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-triggerer:
+    <<: *airflow-common
+    container_name: lakehouse_airflow_triggerer
+    command: triggerer
+    depends_on:
+      airflow_postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+
+volumes:
+  airflow_meta:
