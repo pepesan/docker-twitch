@@ -1,0 +1,101 @@
+# Lakehouse con Apache Hudi: bronze, silver y gold sobre Spark
+
+Laboratorio de la arquitectura **lakehouse** con **Apache Hudi**: las tablas se guardan como ficheros Parquet con un
+registro de cambios (*timeline*) que permite upserts, evolución de esquema y viajes en el tiempo. Todo lo procesa
+**Apache Spark 4.1.4** en un cluster standalone de Docker Compose.
+
+Mismo caso que los ejemplos 60 (Iceberg) y 70 (Delta): un ayuntamiento ficticio con tributos, liquidaciones y
+contribuyentes. Todo se ejecuta en **CPU**. Los datos son ficticios y deterministas: los resultados son siempre los mismos.
+
+---
+
+## Arquitectura
+
+```
+ficheros CSV (raw)  ──►  bronze (tal cual llega)  ──►  silver (tipos y upsert)  ──►  gold (agregados)
+                                                              │
+                                                              ▼
+                                         Hudi: timeline (.hoodie/) + Parquet
+                                         (tablas identificadas por su ruta en ./volumes/warehouse)
+```
+
+Hudi no usa catálogo en este ejemplo: cada tabla se lee y se escribe por su *basePath* (la carpeta de la tabla).
+Las consultas registran una vista temporal a partir de esa ruta, igual que con una tabla externa.
+
+---
+
+## Servicios de Docker Compose
+
+| Servicio | Perfil | Función | Puertos publicados | Script de arranque |
+|---|---|---|---|---|
+| `spark-master` | (siempre) | Master del cluster Spark standalone. Recibe las aplicaciones y muestra su estado | `8080` (UI web), `7077` (conexión de los trabajos) | `./01_launch.sh` |
+| `spark-worker` | (siempre) | Worker que ejecuta las aplicaciones. Se registra en el master | `8081` (UI web) | `./01_launch.sh` |
+| `spark` | `jobs` | Contenedor efímero con `spark-submit` y `pyspark`. Se lanza con `run --rm` para cada trabajo | ninguno | `./04_cargar_lakehouse.sh`, `./05_consultas.sh`, `./07_solucion.sh` |
+
+La UI del master (http://localhost:8080) muestra en **Running Applications** las aplicaciones en marcha y en **Completed Applications** las terminadas. La del worker está en http://localhost:8081.
+
+Credenciales: no hay. Son interfaces de solo lectura.
+
+---
+
+## Versiones
+
+| Componente | Versión | Motivo |
+|---|---|---|
+| Imagen base | `spark:4.1.4-scala2.13-java21-python3-ubuntu` | El bundle de Hudi 1.2.1 que hay en Maven Central es para Spark 4.1 (`hudi-spark4.1-bundle_2.13`). No hay bundle para Spark 4.2. |
+| Apache Hudi | 1.2.1 (`hudi-spark4.1-bundle_2.13`) | Último bundle publicado para Spark 4.1. Se añade a `/opt/spark/jars/` con su SHA-1 comprobado en el Dockerfile. |
+
+El ejemplo 70 (Delta) usa Spark 4.2.0 con Java 25, porque Delta 4.4.0 es la versión que se publica para Spark 4.2. Los dos ejemplos usan puertos distintos en el host (70: 8090, 7078 y 8091), así que pueden estar arrancados a la vez.
+
+---
+
+## Arranque
+
+```bash
+./00_init.sh         # crea volumes/raw y volumes/warehouse
+./01_launch.sh       # construye la imagen, levanta el cluster y construye el lakehouse
+./05_consultas.sh    # consultas sobre gold y el timeline de silver
+./20_destroy.sh      # elimina contenedores y datos
+```
+
+`01_launch.sh` genera los CSV de origen en `volumes/raw` y ejecuta `scripts/lakehouse_hudi.py`, que construye las tres capas en
+este orden:
+
+1. **Bronze**: los ficheros CSV tal cual llegan, con todas las columnas como texto, en Parquet.
+2. **Silver, carga inicial** (día 1): tipos correctos y una tabla Hudi con `liquidacion_id` como clave de registro. Es el primer commit del timeline.
+3. **Silver, carga incremental** (día 2): un `upsert` con `mode("append")` y la opción `hoodie.datasource.write.operation=upsert`. El día 2 trae la columna nueva `canal_pago`; con `hoodie.datasource.write.reconcile.schema=true` Hudi añade la columna a la tabla al escribir.
+4. **Gold**: recaudación mensual por distrito y canal de pago. Su clave de registro es la concatenación `mes|distrito|canal_pago`.
+5. **Viaje en el tiempo**: lectura de silver con la opción `as.of.instant` en el instante del commit inicial.
+
+---
+
+## Diferencias con Iceberg y Delta
+
+- Hudi no tiene `ALTER TABLE ... ADD COLUMNS` ni `MERGE INTO` en este ejemplo. La evolución de esquema se hace al escribir (`reconcile.schema`) y el upsert es una escritura con `operation=upsert`.
+- El historial es el **timeline** de la carpeta `.hoodie/timeline/`. Cada escritura completada deja un fichero `<instante_inicio>_<instante_fin>.commit` (o `replacecommit` si se reescribe la tabla). `02_ps.sh` y `05_consultas.sh` lo listan.
+- Los ficheros `.commit.requested` e `.inflight` son escrituras en curso o pendientes, no versiones completadas. Por eso el script solo cuenta los `.commit`.
+- Con `timeline.layout.version=2` (el que crea Hudi 1.2.1), el timeline está en `.hoodie/timeline/`, no en `.hoodie/`. Leer `.hoodie/` directamente no encuentra los commits.
+
+---
+
+## Consultas y solución del ejercicio
+
+- `05_consultas.sh`: muestra las primeras 20 filas de gold, el número de filas, los commits del timeline y el esquema actual de silver.
+- `07_solucion.sh`: solución del viaje en el tiempo. Compara las filas del commit inicial (300) con las actuales (320).
+
+---
+
+## Validación
+
+```bash
+./19_e2e.sh
+```
+
+Arranca el lakehouse desde cero, comprueba que el master y el worker responden, que silver tiene 320 filas actuales y 300 en la primera versión, que gold tiene 130 filas de recaudación mensual y que el timeline tiene al menos dos commits. Al final destruye el ejemplo.
+
+---
+
+## Problemas conocidos
+
+- Si los puertos `7077`, `8080` u `8081` están ocupados por otro proyecto, `01_launch.sh` falla al levantar el master o el worker. Hay que parar ese proyecto antes.
+- `volumes/` es un directorio de datos del contenedor. Si se borra a mano, los ficheros pueden seguir siendo de root; usar `./20_destroy.sh`.

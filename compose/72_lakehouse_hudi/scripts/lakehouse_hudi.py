@@ -1,0 +1,159 @@
+"""Pipeline del lakehouse municipal con Apache Hudi: capas bronze, silver y gold.
+
+Mismo caso que el ejemplo 60 (Iceberg) y el 70 (Delta). Demuestra sobre Hudi:
+  1. Carga inicial desde ficheros CSV de origen (commit inicial de silver).
+  2. Evolución de esquema: la carga incremental trae canal_pago y Hudi añade la columna
+     (hoodie.datasource.write.reconcile.schema), sin reescribir los datos anteriores.
+  3. Carga incremental con upsert (actualiza existentes e inserta nuevos).
+  4. Viaje en el tiempo (as.of.instant) sobre el commit inicial.
+
+Las tablas se identifican por su ruta (basePath). Hudi no usa catálogo en este ejemplo.
+Bronze se guarda como Parquet: el ejemplo trabaja con Hudi en silver y gold.
+"""
+
+import os
+
+from pyspark.sql import SparkSession
+from pyspark.sql import functions as F
+
+RAW = os.environ.get("RAW_DIR", "/raw")
+WAREHOUSE = os.environ.get("WAREHOUSE_DIR", "/warehouse")
+
+
+def ruta(capa, tabla):
+    return f"{WAREHOUSE}/{capa}/{tabla}"
+
+
+def opciones(tabla, clave, precombinacion, operacion="upsert"):
+    return {
+        "hoodie.table.name": tabla,
+        "hoodie.datasource.write.recordkey.field": clave,
+        "hoodie.datasource.write.precombine.field": precombinacion,
+        "hoodie.datasource.write.keygenerator.class": "org.apache.hudi.keygen.NonpartitionedKeyGenerator",
+        "hoodie.datasource.write.operation": operacion,
+        "hoodie.datasource.write.reconcile.schema": "true",
+    }
+
+
+def instantes(path):
+    """Instantes completados del timeline de Hudi (commit, replacecommit y deltacommit).
+
+    Con timeline layout 2, los commits completados están en .hoodie/timeline/ con el nombre
+    <instante_inicio>_<instante_fin>.<tipo>. Se usa el instante de inicio como identificador.
+    """
+    tipos = ("commit", "replacecommit", "deltacommit")
+    encontrados = set()
+    for nombre in os.listdir(f"{path}/.hoodie/timeline"):
+        partes = nombre.split(".")
+        if len(partes) == 2 and partes[1] in tipos:
+            encontrados.add(partes[0].split("_")[0])
+    return sorted(encontrados)
+
+
+def ultimo_commit(path):
+    return instantes(path)[-1]
+
+
+def primer_commit(path):
+    return instantes(path)[0]
+
+
+def crear_sesion():
+    return SparkSession.builder.appName("lakehouse-hudi").getOrCreate()
+
+
+def paso(titulo):
+    print(f"\n=== {titulo}")
+
+
+def main():
+    spark = crear_sesion()
+    spark.sparkContext.setLogLevel("WARN")
+    lectura = spark.read.option("header", True)
+
+    paso("1. Bronze: ficheros tal cual llegan (todo como texto, en Parquet)")
+    for nombre in ("contribuyentes", "liquidaciones_dia1", "liquidaciones_dia2"):
+        lectura.csv(f"{RAW}/{nombre}.csv").write.mode("overwrite") \
+            .parquet(ruta("bronze", nombre))
+        spark.read.parquet(ruta("bronze", nombre)) \
+            .createOrReplaceTempView(f"bronze_{nombre}")
+
+    paso("2. Silver: tipos correctos y carga inicial (commit inicial)")
+    contribuyentes = spark.sql("""
+        SELECT CAST(contribuyente_id AS INT) AS contribuyente_id, nombre, distrito
+        FROM bronze_contribuyentes
+    """)
+    contribuyentes.write.format("hudi") \
+        .options(**opciones("contribuyentes", "contribuyente_id", "contribuyente_id")) \
+        .mode("overwrite").save(ruta("silver", "contribuyentes"))
+
+    liquidaciones = spark.sql("""
+        SELECT CAST(liquidacion_id AS INT) AS liquidacion_id,
+               CAST(contribuyente_id AS INT) AS contribuyente_id,
+               tributo,
+               CAST(recibos AS INT) AS recibos,
+               CAST(importe AS DECIMAL(10,2)) AS importe,
+               CAST(fecha AS DATE) AS fecha
+        FROM bronze_liquidaciones_dia1
+    """)
+    liquidaciones.write.format("hudi") \
+        .options(**opciones("liquidaciones", "liquidacion_id", "fecha")) \
+        .mode("overwrite").save(ruta("silver", "liquidaciones"))
+    commit_inicial = primer_commit(ruta("silver", "liquidaciones"))
+    print(f"Commit inicial de silver.liquidaciones: {commit_inicial}")
+    print("Filas tras la carga inicial:",
+          spark.read.format("hudi").load(ruta("silver", "liquidaciones")).count())
+
+    paso("3. Carga incremental con upsert (día 2): evolución de esquema con canal_pago")
+    dia2 = spark.sql("""
+        SELECT CAST(liquidacion_id AS INT) AS liquidacion_id,
+               CAST(contribuyente_id AS INT) AS contribuyente_id,
+               tributo,
+               CAST(recibos AS INT) AS recibos,
+               CAST(importe AS DECIMAL(10,2)) AS importe,
+               CAST(fecha AS DATE) AS fecha,
+               canal_pago
+        FROM bronze_liquidaciones_dia2
+    """)
+    dia2.write.format("hudi") \
+        .options(**opciones("liquidaciones", "liquidacion_id", "fecha")) \
+        .mode("append").save(ruta("silver", "liquidaciones"))
+    actual = spark.read.format("hudi").load(ruta("silver", "liquidaciones"))
+    print("Columnas tras la evolución:", actual.columns)
+    print("Filas tras el upsert:", actual.count())
+
+    paso("4. Gold: recaudación mensual por distrito y canal de pago")
+    silver_liq = spark.read.format("hudi").load(ruta("silver", "liquidaciones"))
+    silver_con = spark.read.format("hudi").load(ruta("silver", "contribuyentes"))
+    silver_liq.createOrReplaceTempView("silver_liquidaciones")
+    silver_con.createOrReplaceTempView("silver_contribuyentes")
+    gold = spark.sql("""
+        SELECT date_format(l.fecha, 'yyyy-MM') AS mes,
+               c.distrito,
+               COALESCE(l.canal_pago, 'sin_canal') AS canal_pago,
+               COUNT(*) AS liquidaciones,
+               SUM(l.importe) AS importe_total
+        FROM silver_liquidaciones l
+        JOIN silver_contribuyentes c ON c.contribuyente_id = l.contribuyente_id
+        GROUP BY 1, 2, 3
+    """).withColumn("clave", F.concat_ws("|", "mes", "distrito", "canal_pago"))
+    gold.write.format("hudi") \
+        .options(**opciones("recaudacion_mensual", "clave", "liquidaciones")) \
+        .mode("overwrite").save(ruta("gold", "recaudacion_mensual"))
+    print("Filas en gold.recaudacion_mensual:",
+          spark.read.format("hudi").load(ruta("gold", "recaudacion_mensual")).count())
+
+    paso("5. Viaje en el tiempo: la tabla silver en el commit inicial")
+    antes = spark.read.format("hudi").option("as.of.instant", commit_inicial) \
+        .load(ruta("silver", "liquidaciones")).count()
+    ahora = spark.read.format("hudi").load(ruta("silver", "liquidaciones")).count()
+    print(f"Filas en el commit {commit_inicial}: {antes}")
+    print(f"Filas en la versión actual: {ahora}")
+    print(f"Commit más reciente: {ultimo_commit(ruta('silver', 'liquidaciones'))}")
+
+    print("\n[ok] Lakehouse construido. Consultas en ../05_consultas.sh")
+    spark.stop()
+
+
+if __name__ == "__main__":
+    main()
