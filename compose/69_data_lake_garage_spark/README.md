@@ -76,3 +76,11 @@ Las cifras se comprueban contra los CSV de `ficheros/` (10 filas).
 - El job se envía al master `spark://spark-master:7077`, no corre en local. Las credenciales llegan como propiedades `spark.hadoop.fs.s3a.*`, que Spark oculta en su UI.
 - La imagen añade `hadoop-aws` 3.4.2 y el bundle del SDK 2.29.52 (verificados por SHA-1). Son de unos 640 MB, por lo que el primer build tarda.
 - Garage UI es un proyecto de terceros: fijado a `v0.14.0`. No hay login en este laboratorio.
+
+---
+
+## Imagen publicada en Docker Hub
+
+- `pepesan/lago_spark:4.1.4` (imagen de este ejemplo, construida en local y subida a Docker Hub)
+
+El compose usa el nombre local de la imagen. Para usar la publicada sin construirla: `docker pull pepesan/<imagen>` y `docker tag pepesan/<imagen> <nombre-local>`.

@@ -126,3 +126,11 @@ Un modelo más grande suele reducir estas limitaciones, pero necesita más RAM y
 - Si otro ejemplo usa los puertos `11436` o `5444`, cambia el mapeo de `compose.yaml` antes de arrancar.
 - El modelo se descarga la primera vez (unos 2 GB) en la carpeta de modelos externa; si el disco no está montado, `00_init.sh` se detiene con un mensaje claro.
 - Las contraseñas del DW y del rol `lectura` son de laboratorio y están en `compose.yaml` y en `config/postgres/01_dw.sql`.
+
+---
+
+## Imagen publicada en Docker Hub
+
+- `pepesan/agente-mcp-dw:0.1` (imagen de este ejemplo, construida en local y subida a Docker Hub)
+
+El compose usa el nombre local de la imagen. Para usar la publicada sin construirla: `docker pull pepesan/<imagen>` y `docker tag pepesan/<imagen> <nombre-local>`.
