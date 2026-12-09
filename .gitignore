@@ -24,3 +24,6 @@ compose/51_sencho/stacks/*
 compose/51_sencho/stacks/*/.sencho-recovery-*.yml
 
 compose.iml
+
+# Logs de ejecución: no se versionan. Los que ya están en el repositorio como evidencia siguen versionados.
+*.log
