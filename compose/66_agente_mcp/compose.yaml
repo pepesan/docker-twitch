@@ -1,14 +1,14 @@
 # Agente con herramientas: un modelo local (Ollama, CPU) consulta el DW a través de un servidor MCP
 # de solo lectura. El agente arranca el servidor MCP como proceso hijo por stdio.
 services:
-  # Runtime de modelos. Los modelos se guardan fuera de /home (ver 00_init.sh).
+  # Runtime de modelos. Los modelos están en ../64_ollama_runtime/models (ver 00_init.sh).
   ollama:
     image: ollama/ollama:0.40.21
     container_name: agente_ollama
     ports:
       - "11436:11434"
     volumes:
-      - ./volumes/ollama:/root/.ollama
+      - ../64_ollama_runtime/models:/root/.ollama/models
     healthcheck:
       test: ["CMD-SHELL", "ollama list >/dev/null 2>&1"]
       interval: 5s

@@ -1,0 +1,18 @@
+
+=== Destruir entorno previo (17:56:02) ===
+Agente destruido. Los modelos siguen en ../64_ollama_runtime/models.
+
+=== Arrancar el ejemplo (Ollama, DW, Adminer y demostración) (17:56:03) ===
+mkdir: Permission denied
+!!! FALLO en: Arrancar el ejemplo (Ollama, DW, Adminer y demostración)
+[FALLO] API de Ollama responde en localhost:11436
+[FALLO] Adminer responde en localhost:8082
+[ok] Llamadas MCP directas: lista herramientas y rechazos (08_mcp_directo.sh)
+[ok] Demostración de preguntas del agente (05_demo_preguntas.sh)
+[ok] Consultas de referencia en SQL (06_verificar_sql.sh)
+[ok] Solución del ejercicio práctico (07_solucion.sh)
+
+=== Destruir el ejemplo (17:57:09) ===
+Agente destruido. Los modelos siguen en ../64_ollama_runtime/models.
+
+E2E 66 CON FALLOS: Arrancar el ejemplo (Ollama, DW, Adminer y demostración) API de Ollama responde en localhost:11436 Adminer responde en localhost:8082

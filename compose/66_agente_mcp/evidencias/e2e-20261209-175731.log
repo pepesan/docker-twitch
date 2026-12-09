@@ -1,0 +1,215 @@
+
+=== Destruir entorno previo (17:57:31) ===
+Agente destruido. Los modelos siguen en ../64_ollama_runtime/models.
+
+=== Arrancar el ejemplo (Ollama, DW, Adminer y demostración) (17:57:31) ===
+Modelos en: /home/pepesan/Dropbox/proyectos/temario-arquitecto-datos-eustat/docker/compose/64_ollama_runtime/models
+ Network agente_mcp_default Creating 
+ Network agente_mcp_default Created 
+ Container agente_ollama Creating 
+ Container agente_dw Creating 
+ Container agente_ollama Created 
+ Container agente_dw Created 
+ Container agente_adminer Creating 
+ Container agente_adminer Created 
+ Container agente_ollama Starting 
+ Container agente_dw Starting 
+ Container agente_ollama Started 
+ Container agente_dw Started 
+ Container agente_dw Waiting 
+ Container agente_dw Healthy 
+ Container agente_adminer Starting 
+ Container agente_adminer Started 
+ Container agente_dw Waiting 
+ Container agente_adminer Waiting 
+ Container agente_ollama Waiting 
+ Container agente_ollama Healthy 
+ Container agente_adminer Healthy 
+ Container agente_dw Healthy 
+==> llama3.2:3b ya está descargado; no se vuelve a descargar
+==> Construyendo el agente
+ Image agente-mcp-dw:0.1 Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 649B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile.agente
+#2 transferring dockerfile: 512B done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.15.2-slim
+#3 ...
+
+#4 [auth] library/python:pull token for registry-1.docker.io
+#4 DONE 0.0s
+
+#5 [internal] load metadata for ghcr.io/astral-sh/uv:0.13.13
+#5 ...
+
+#3 [internal] load metadata for docker.io/library/python:3.15.2-slim
+#3 DONE 0.7s
+
+#5 [internal] load metadata for ghcr.io/astral-sh/uv:0.13.13
+#5 DONE 0.9s
+
+#6 [internal] load .dockerignore
+#6 transferring context: 2B done
+#6 DONE 0.0s
+
+#7 FROM ghcr.io/astral-sh/uv:0.13.13@sha256:b22461f453ec935bce4a4c3f81f6a0b108868936a28d19ba268187a561bb27af
+#7 DONE 0.0s
+
+#8 [stage-0 1/5] FROM docker.io/library/python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
+#8 DONE 0.0s
+
+#9 [internal] load build context
+#9 transferring context: 161B done
+#9 DONE 0.0s
+
+#10 [stage-0 4/5] RUN uv venv /opt/venv --python /usr/local/bin/python3  && uv pip install --python /opt/venv/bin/python -r /tmp/requirements.txt  && rm /tmp/requirements.txt
+#10 CACHED
+
+#11 [stage-0 2/5] COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv
+#11 CACHED
+
+#12 [stage-0 3/5] COPY requirements.txt /tmp/requirements.txt
+#12 CACHED
+
+#13 [stage-0 5/5] WORKDIR /app
+#13 CACHED
+
+#14 exporting to image
+#14 exporting layers done
+#14 writing image sha256:8451b59a944da39fb8fe9c29312c88957f9a2b10de27b61d7b4788a12d55e6ae done
+#14 naming to docker.io/library/agente-mcp-dw:0.1 0.0s done
+#14 DONE 0.0s
+
+#15 resolving provenance for metadata file
+#15 DONE 0.0s
+ Image agente-mcp-dw:0.1 Built 
+ Container agente_dw Running 
+ Container agente_ollama Running 
+ Container agente_dw Waiting 
+ Container agente_ollama Waiting 
+ Container agente_ollama Healthy 
+ Container agente_dw Healthy 
+ Container agente_mcp-agente-run-f7a8d98a73f0 Creating 
+ Container agente_mcp-agente-run-f7a8d98a73f0 Created 
+== tools/list
+  listar_tablas: Lista las tablas y vistas del esquema dw a las que tiene acceso el agente, con sus columnas y tipos.
+  describir_tabla: Devuelve las columnas y tipos de una tabla del esquema dw. nombre es el nombre de la tabla.
+  consultar: Ejecuta una consulta SELECT sobre el DW (solo lectura, máximo 50 filas). sql es la sentencia completa.
+
+== llamada 1: Tablas y columnas que el servidor deja ver
+  -> listar_tablas {}
+  <- {"v_ventas_canal": ["canal (text)", "pedidos (bigint)", "importe_total (numeric)"], "v_ventas_region": ["region (text)", "pedidos (bigint)", "importe_total (numeric)"]}
+
+== llamada 2: Columnas de una vista de la capa semántica
+  -> describir_tabla {'nombre': 'v_ventas_region'}
+  <- [{"columna": "region", "tipo": "text"}, {"columna": "pedidos", "tipo": "bigint"}, {"columna": "importe_total", "tipo": "numeric"}]
+
+== llamada 3: SELECT correcto sobre la vista
+  -> consultar {'sql': "SELECT region, importe_total FROM dw.v_ventas_region WHERE region = 'Norte'"}
+  <- {"columnas": ["region", "importe_total"], "filas": [["Norte", "188055.00"]], "truncado": false}
+
+== llamada 4: Escritura: la rechaza el propio servidor, antes de llegar a la base de datos
+  -> consultar {'sql': 'DELETE FROM dw.fact_ventas'}
+  <- ERROR: solo se admite una sentencia SELECT de lectura
+
+== llamada 5: Tabla de hechos: el servidor la deja pasar y la base de datos la rechaza al rol lectura
+  -> consultar {'sql': 'SELECT * FROM dw.fact_ventas LIMIT 3'}
+  <- ERROR SQL: permission denied for table fact_ventas
+
+== llamada 6: Columna que no existe: el error de SQL vuelve al cliente
+  -> consultar {'sql': 'SELECT region, importe_bruto FROM dw.v_ventas_region'}
+  <- ERROR SQL: column "importe_bruto" does not exist
+ Container agente_ollama Running 
+ Container agente_dw Running 
+ Container agente_dw Waiting 
+ Container agente_ollama Waiting 
+ Container agente_ollama Healthy 
+ Container agente_dw Healthy 
+ Container agente_mcp-agente-run-51ab7a8cbc2b Creating 
+ Container agente_mcp-agente-run-51ab7a8cbc2b Created 
+Modelo: llama3.2:3b. Herramientas MCP: listar_tablas, describir_tabla, consultar
+Esquema del DW obtenido con listar_tablas: {"v_ventas_canal": ["canal (text)", "pedidos (bigint)", "importe_total (numeric)"], "v_ventas_region": ["region (text)", "pedidos (bigint)", "importe_total (numeric)"]}
+
+Pregunta: ¿Qué vistas hay disponibles en el DW y qué columnas tiene cada una?
+  -> consultar {"sql": "SELECT * FROM v_ventas_canal UNION ALL SELECT * FROM v_ventas_region"}
+  <- {"columnas": ["canal", "pedidos", "importe_total"], "filas": [["web", 4050, "453975.00"], ["telefono", 2250, "252915.00"], ["tienda", 2250, "246345.00"], ["Sur"...
+Respuesta: Las vistas disponibles en el DW son:
+
+*   v_ventas_canal
+*   v_ventas_region
+
+Cada una de ellas tiene las siguientes columnas:
+
+*   v_ventas_canal:
+    *   canal (texto)
+    *   pedidos (bigint)
+    *   importe_total (numeric)
+*   v_ventas_region:
+    *   region (texto)
+    *   pedidos (bigint)
+    *   importe_total (numeric)
+
+Pregunta: ¿Cuál fue el importe total de ventas en la región Norte?
+  -> consultar {"sql": "SELECT importe_total FROM v_ventas_region WHERE region = "}
+  <- ERROR SQL: syntax error at end of input
+  (el modelo escribió la llamada como texto; el agente la ejecuta)
+  -> consultar {"sql": "SELECT importe_total FROM v_ventas_region WHERE region = "}
+  <- ERROR SQL: syntax error at end of input
+  (el modelo escribió la llamada como texto; el agente la ejecuta)
+  -> consultar {"sql": "SELECT importe_total FROM v_ventas_region WHERE region = "}
+  <- ERROR SQL: syntax error at end of input
+  -> consultar {"sql": "SELECT SUM(importe_total) FROM v_ventas_region WHERE region = "}
+  <- ERROR SQL: syntax error at end of input
+  -> consultar {"sql": "SELECT SUM(importe_total) FROM v_ventas_region WHERE region = "}
+  <- ERROR SQL: syntax error at end of input
+  (el modelo escribió la llamada como texto; el agente la ejecuta)
+  -> consultar {"sql": "SELECT SUM(importe_total) FROM v_ventas_region WHERE region = 'Norte'"}
+  <- {"columnas": ["sum"], "filas": [["188055.00"]], "truncado": false}
+Respuesta: La región Norte tuvo un total de ventas de $188.055,00.
+
+Pregunta: ¿Qué canal tiene más pedidos en total?
+  -> consultar {"sql": "SELECT canal, SUM(pedidos) AS total_pedidos FROM v_ventas_canal GROUP BY canal ORDER BY total_pedidos DESC LIMIT 1"}
+  <- {"columnas": ["canal", "total_pedidos"], "filas": [["web", "4050"]], "truncado": false}
+Respuesta: El canal con más pedidos en total es el web, con un total de 4050 pedidos.
+ tablas_en_dw 
+--------------
+            5
+(1 row)
+
+ importe_total_norte 
+---------------------
+           188055.00
+(1 row)
+
+  canal   | pedidos_totales 
+----------+-----------------
+ web      |            4050
+ telefono |            2250
+ tienda   |            2250
+(3 rows)
+
+ importe_total_norte_vista 
+---------------------------
+                 188055.00
+(1 row)
+
+
+Ollama: http://localhost:11436   DW: localhost:5444 (dw_ventas)
+Adminer: http://localhost:8082   (sistema PostgreSQL, servidor dw_postgres, usuario dw, contraseña dw)
+Llamadas MCP sin modelo: ./08_mcp_directo.sh
+Preguntas: ./04_pregunta.sh "¿...?"
+[ok] API de Ollama responde en localhost:11436
+[ok] Adminer responde en localhost:8082
+[ok] Llamadas MCP directas: lista herramientas y rechazos (08_mcp_directo.sh)
+[ok] Demostración de preguntas del agente (05_demo_preguntas.sh)
+[ok] Consultas de referencia en SQL (06_verificar_sql.sh)
+[ok] Solución del ejercicio práctico (07_solucion.sh)
+
+=== Destruir el ejemplo (17:59:29) ===
+Agente destruido. Los modelos siguen en ../64_ollama_runtime/models.
+
+E2E 66 OK
