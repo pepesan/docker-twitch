@@ -1,12 +1,12 @@
 services:
-  # Runtime de embeddings y de generación (mismo almacenamiento de modelos que el ejemplo 64)
+  # Runtime de embeddings y de generación. Los modelos están en ../64_ollama_runtime/models (ver 00_init.sh)
   ollama:
     image: ollama/ollama:0.40.21
     container_name: rag_ollama
     ports:
       - 11435:11434
     volumes:
-      - ./volumes/ollama:/root/.ollama
+      - ../64_ollama_runtime/models:/root/.ollama/models
     healthcheck:
       test: ["CMD-SHELL", "ollama list >/dev/null 2>&1"]
       interval: 5s
