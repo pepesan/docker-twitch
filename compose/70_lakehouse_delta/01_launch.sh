@@ -1,7 +1,6 @@
 #!/bin/bash
-# Levanta Garage (bucket lakehouse y claves) y el cluster Spark, genera los datos de origen y construye
-# el lakehouse (bronze, silver y gold) con cargas, MERGE y viajes en el tiempo.
-# Las tablas Delta se escriben en el bucket lakehouse de Garage (s3a://lakehouse/warehouse).
+# Levanta el sistema: Garage (con el bucket lakehouse y sus claves) y el cluster Spark (master y worker).
+# No genera datos ni carga tablas: eso lo hacen los pasos siguientes (04 a 07), uno por responsabilidad.
 set -e
 cd "$(dirname "$0")"
 
@@ -25,16 +24,13 @@ echo "==> Creando el bucket lakehouse y las claves de acceso"
 echo "==> Levantando el cluster Spark standalone (master y worker)"
 docker compose -p lakehouse_delta up -d spark-master spark-worker
 
-echo "==> Generando ficheros de origen en ./volumes/raw"
-docker compose -p lakehouse_delta --profile jobs run --rm spark \
-  python3 scripts/generar_datos.py
-
-echo "==> Construyendo el lakehouse con Spark"
-docker compose -p lakehouse_delta --profile jobs run --rm spark \
-  /opt/spark/bin/spark-submit --master spark://spark-master:7077 /app/scripts/lakehouse_delta.py
-
 echo
-echo "UI del master Spark (aplicaciones en marcha): http://localhost:8090"
-echo "Garage UI (bucket lakehouse): http://localhost:8092"
-echo "Lakehouse listo en s3://lakehouse/warehouse"
-echo "Consultas: ./05_consultas.sh"
+echo "Sistema levantado:"
+echo "  Garage UI (bucket lakehouse): http://localhost:8092"
+echo "  UI del master Spark:          http://localhost:8090"
+echo
+echo "Siguientes pasos:"
+echo "  ./04_generar_datos.sh      genera los CSV de origen en ./volumes/raw"
+echo "  ./05_cargar_bronze.sh      carga la capa bronze (tarea Spark)"
+echo "  ./06_cargar_silver.sh      carga la capa silver: tipos, esquema, MERGE y viaje en el tiempo"
+echo "  ./07_cargar_gold.sh        carga la capa gold: recaudación mensual"

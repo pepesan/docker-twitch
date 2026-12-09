@@ -8,8 +8,12 @@ Ejemplo de la unidad 3 del módulo 2. Airflow orquesta un pipeline diario que ex
 cd docker/compose/74_lakehouse_airflow_s3
 ./00_init.sh      # genera .env y los secretos de Airflow, volumes/ y la configuración de Garage
 ./01_launch.sh    # construye las imágenes, crea el bucket y la clave S3, levanta el stack
-./05_ejecutar_dag.sh 2026-04-01   # ejecuta el DAG para una fecha y espera a que termine
-./06_ver_lake.sh 2026-04-01       # lista el lago y muestra los recuentos por capa
+./05_ejecutar_dag.sh 2026-04-01   # ejecuta el DAG completo para una fecha y espera a que termine
+./06_tarea_bronze.sh 2026-04-01    # ejecuta solo la tarea bronze
+./07_tarea_validar.sh 2026-04-01   # ejecuta solo la validación de bronze
+./08_tarea_silver.sh 2026-04-01    # ejecuta solo la tarea silver
+./09_tarea_gold.sh 2026-04-01      # ejecuta solo la tarea gold
+./10_ver_lake.sh 2026-04-01       # lista el lago y muestra los recuentos por capa
 ./20_destroy.sh   # borra contenedores, volúmenes, .env y datos locales
 ```
 
@@ -49,6 +53,7 @@ Desde la red de Compose, los servicios se nombran por su nombre de servicio (`ga
 | PostgreSQL (driver JDBC) | 42.7.15 | jar con sha1 verificado en `Dockerfile.spark` |
 | Garage | v2.6.0 | `dxflrs/garage` |
 | PostgreSQL | 19.0 | `postgres:19.0` |
+| Apache Iceberg | 1.12.0 (runtime para Spark 4.1) | catálogo `hadoop` `lh` con el warehouse en `s3a://lakehouse/warehouse` (Garage) |
 
 Imágenes propias del ejemplo, publicadas en Docker Hub: `pepesan/lakehouse-airflow-s3:3.4.0` y `pepesan/lakehouse-spark-s3:4.1.4`. Compose las descarga si no están en local. Para construirlas en local: `./00b_construir_imagen.sh`. Para publicarlas: `./00c_subir_imagen.sh` (requiere `docker login`).
 
@@ -80,5 +85,5 @@ Las capas están particionadas por `fecha` con `partitionOverwriteMode=dynamic`,
 - **`s3.env` debe ser legible por el usuario `airflow` del contenedor** (uid 50000). `lago_crear.sh` aplica `chmod 644`; es una clave de laboratorio dentro de `volumes/`.
 - **El `spark-submit` corre desde el scheduler de Airflow** (modo cliente). Hace falta montar `config/spark-defaults.conf` también en los servicios de Airflow, si no el driver usa el endpoint de AWS y Garage responde `403`.
 - **El seed tiene 240 filas repartidas en dos fechas** (2026-04-01 y 2026-04-02): cada ejecución trae 120.
-- **Los recuentos de `06_ver_lake.sh` salen con `2>/dev/null`**: si una consulta Spark falla, la salida queda vacía en lugar de mostrar el error. Para ver el error, `./03_logs.sh airflow-scheduler`.
+- **Los recuentos de `10_ver_lake.sh` salen con `2>/dev/null`**: si una consulta Spark falla, la salida queda vacía en lugar de mostrar el error. Para ver el error, `./03_logs.sh airflow-scheduler`.
 - **Destruir al fallar:** `19_e2e.sh` ejecuta `20_destroy.sh` si algún paso falla, así que el entorno no queda levantado tras un error del e2e.

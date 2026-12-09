@@ -16,7 +16,7 @@ ficheros CSV (raw)  ──►  bronze (tal cual llega)  ──►  silver (tipos
                                                               │
                                                               ▼
                                          Hudi: timeline (.hoodie/) + Parquet
-                                         (tablas identificadas por su ruta en ./volumes/warehouse)
+                                         (tablas identificadas por su ruta en s3://lakehouse/warehouse, en Garage)
 ```
 
 Hudi no usa catálogo en este ejemplo: cada tabla se lee y se escribe por su *basePath* (la carpeta de la tabla).
@@ -30,7 +30,9 @@ Las consultas registran una vista temporal a partir de esa ruta, igual que con u
 |---|---|---|---|---|
 | `spark-master` | (siempre) | Master del cluster Spark standalone. Recibe las aplicaciones y muestra su estado | `8080` (UI web), `7077` (conexión de los trabajos) | `./01_launch.sh` |
 | `spark-worker` | (siempre) | Worker que ejecuta las aplicaciones. Se registra en el master | `8081` (UI web) | `./01_launch.sh` |
-| `spark` | `jobs` | Contenedor efímero con `spark-submit` y `pyspark`. Se lanza con `run --rm` para cada trabajo | ninguno | `./04_cargar_lakehouse.sh`, `./05_consultas.sh`, `./07_solucion.sh` |
+| `spark` | `jobs` | Contenedor efímero con `spark-submit` y `pyspark`. Se lanza con `run --rm` para cada trabajo | ninguno | `./04_generar_datos.sh`, `./05_cargar_bronze.sh`, `./06_cargar_silver.sh`, `./07_cargar_gold.sh`, `./09_consultas.sh`, `./10_solucion.sh` |
+| `garage` | (siempre) | Almacenamiento S3 (Garage v2.6.0). Guarda el bucket `lakehouse` con las tablas Hudi | `3910` (API S3) | `./01_launch.sh` |
+| `garage-ui` | (siempre) | Interfaz web de Garage (v0.14.0), sin login en el laboratorio | `127.0.0.1:8093` | `./01_launch.sh` |
 
 La UI del master (http://localhost:8080) muestra en **Running Applications** las aplicaciones en marcha y en **Completed Applications** las terminadas. La del worker está en http://localhost:8081.
 
@@ -52,14 +54,20 @@ El ejemplo 70 (Delta) usa Spark 4.2.0 con Java 25, porque Delta 4.4.0 es la vers
 ## Arranque
 
 ```bash
-./00_init.sh         # crea volumes/raw y volumes/warehouse
+./00_init.sh         # crea volumes/raw y la configuración de Garage (volumes/garage)
 # ./00b_construir_imagen.sh  # opcional: construye la imagen en local (si no, se descarga de Docker Hub)
-./01_launch.sh       # usa la imagen, levanta el cluster y construye el lakehouse
-./05_consultas.sh    # consultas sobre gold y el timeline de silver
+./01_launch.sh       # levanta Garage (bucket y claves) y el cluster Spark
+./04_generar_datos.sh      # genera los CSV de origen en volumes/raw
+./05_cargar_bronze.sh      # carga la capa bronze (tarea Spark)
+./06_cargar_silver.sh      # carga la capa silver: tipos, upsert y viaje en el tiempo
+./07_cargar_gold.sh        # carga la capa gold
+./09_consultas.sh          # consultas sobre gold y el timeline de silver
+./10_solucion.sh           # solución del ejercicio
+./11_registro_hudi.sh      # ficheros escritos por cada commit
 ./20_destroy.sh      # elimina contenedores y datos
 ```
 
-`01_launch.sh` genera los CSV de origen en `volumes/raw` y ejecuta `scripts/lakehouse_hudi.py`, que construye las tres capas en
+Cada paso lo ejecuta un script propio. `01_launch.sh` levanta el sistema (Garage con el bucket `lakehouse` y sus claves, y el cluster Spark). `04_generar_datos.sh` crea los CSV de origen. Los scripts `05`, `06` y `07` cargan cada capa en s3://lakehouse/warehouse, en este orden:
 este orden:
 
 1. **Bronze**: los ficheros CSV tal cual llegan, con todas las columnas como texto, en Parquet.
@@ -73,7 +81,7 @@ este orden:
 ## Diferencias con Iceberg y Delta
 
 - Hudi no tiene `ALTER TABLE ... ADD COLUMNS` ni `MERGE INTO` en este ejemplo. La evolución de esquema se hace al escribir (`reconcile.schema`) y el upsert es una escritura con `operation=upsert`.
-- El historial es el **timeline** de la carpeta `.hoodie/timeline/`. Cada escritura completada deja un fichero `<instante_inicio>_<instante_fin>.commit` (o `replacecommit` si se reescribe la tabla). `02_ps.sh` y `05_consultas.sh` lo listan.
+- El historial es el **timeline** de la carpeta `.hoodie/timeline/`. Cada escritura completada deja un fichero `<instante_inicio>_<instante_fin>.commit` (o `replacecommit` si se reescribe la tabla). `02_ps.sh` y `09_consultas.sh` lo listan.
 - Los ficheros `.commit.requested` e `.inflight` son escrituras en curso o pendientes, no versiones completadas. Por eso el script solo cuenta los `.commit`.
 - Con `timeline.layout.version=2` (el que crea Hudi 1.2.1), el timeline está en `.hoodie/timeline/`, no en `.hoodie/`. Leer `.hoodie/` directamente no encuentra los commits.
 
@@ -81,8 +89,8 @@ este orden:
 
 ## Consultas y solución del ejercicio
 
-- `05_consultas.sh`: muestra las primeras 20 filas de gold, el número de filas, los commits del timeline y el esquema actual de silver.
-- `07_solucion.sh`: solución del viaje en el tiempo. Compara las filas del commit inicial (300) con las actuales (320).
+- `09_consultas.sh`: muestra las primeras 20 filas de gold, el número de filas, los commits del timeline y el esquema actual de silver.
+- `10_solucion.sh`: solución del viaje en el tiempo. Compara las filas del commit inicial (300) con las actuales (320).
 
 ---
 

@@ -1,21 +1,24 @@
-"""Pipeline del lakehouse municipal con Delta Lake: capas bronze, silver y gold.
+"""Pipeline del lakehouse municipal con Delta Lake, una tarea Spark por capa.
 
-Mismo caso que los ejemplos 60 (Iceberg) y 72 (Hudi). Demuestra sobre Delta Lake:
-  1. Carga inicial desde ficheros CSV de origen (versión 0 de la tabla).
-  2. Evolución de esquema (ALTER TABLE ... ADD COLUMNS, sin reescribir datos).
-  3. Carga incremental con MERGE (ACID: actualiza existentes e inserta nuevos).
-  4. Viaje en el tiempo (VERSION AS OF) sobre la versión inicial.
+Uso: spark-submit lakehouse_delta.py {bronze|silver|gold}
 
-Las tablas se identifican por su ruta (delta.`s3a://lakehouse/warehouse/...`); no hay catálogo externo.
-La configuración de Delta está en config/spark-defaults.conf.
+  bronze  Ficheros CSV tal cual llegan (todo como texto), en delta sobre s3a://lakehouse/warehouse.
+  silver  Tipos correctos (versión 0), evolución de esquema (ADD COLUMNS), MERGE del día 2 y viaje
+          en el tiempo (VERSION AS OF 0). Lee bronze.
+  gold    Recaudación mensual por distrito y canal, a partir de silver. Lee silver.
+
+Las tablas se identifican por su ruta; no hay catálogo externo. La configuración de Delta y de Garage
+está en config/spark-defaults.conf.
 """
 
 import os
+import sys
 
 from pyspark.sql import SparkSession
 
 RAW = os.environ.get("RAW_DIR", "/raw")
 WAREHOUSE = os.environ.get("WAREHOUSE_DIR", "s3a://lakehouse/warehouse")
+CAPAS = ("bronze", "silver", "gold")
 
 
 def ruta(capa, tabla):
@@ -27,6 +30,14 @@ def delta(capa, tabla):
     return f"delta.`{ruta(capa, tabla)}`"
 
 
+def leer_delta(spark, capa, tabla):
+    """Lee una tabla Delta por su ruta. Si la capa anterior no existe, termina con un mensaje claro."""
+    try:
+        return spark.read.format("delta").load(ruta(capa, tabla))
+    except Exception:
+        sys.exit(f"La tabla {capa}.{tabla} no existe. Ejecute antes la capa anterior.")
+
+
 def crear_sesion():
     return SparkSession.builder.appName("lakehouse-delta").getOrCreate()
 
@@ -35,19 +46,19 @@ def paso(titulo):
     print(f"\n=== {titulo}")
 
 
-def main():
-    spark = crear_sesion()
-    spark.sparkContext.setLogLevel("WARN")
-    lectura = spark.read.option("header", True)
-
+def capa_bronze(spark):
     paso("1. Bronze: ficheros tal cual llegan (todo como texto)")
+    lectura = spark.read.option("header", True)
     for nombre in ("contribuyentes", "liquidaciones_dia1", "liquidaciones_dia2"):
         lectura.csv(f"{RAW}/{nombre}.csv").write.format("delta").mode("overwrite") \
             .save(ruta("bronze", nombre))
-        spark.read.format("delta").load(ruta("bronze", nombre)) \
-            .createOrReplaceTempView(f"bronze_{nombre}")
+        print(f"bronze.{nombre}: {leer_delta(spark, 'bronze', nombre).count()} filas")
 
+
+def capa_silver(spark):
     paso("2. Silver: tipos correctos y carga inicial (versión 0)")
+    for nombre in ("contribuyentes", "liquidaciones_dia1"):
+        leer_delta(spark, "bronze", nombre).createOrReplaceTempView(f"bronze_{nombre}")
     spark.sql("""
         SELECT CAST(contribuyente_id AS INT) AS contribuyente_id, nombre, distrito
         FROM bronze_contribuyentes
@@ -68,6 +79,7 @@ def main():
     spark.sql(f"ALTER TABLE {delta('silver', 'liquidaciones')} ADD COLUMNS (canal_pago STRING)")
 
     paso("4. Carga incremental con MERGE (día 2)")
+    leer_delta(spark, "bronze", "liquidaciones_dia2").createOrReplaceTempView("bronze_liquidaciones_dia2")
     spark.sql(f"""
         MERGE INTO {delta('silver', 'liquidaciones')} t
         USING (
@@ -87,11 +99,19 @@ def main():
     print("Filas tras el MERGE:",
           spark.sql(f"SELECT COUNT(*) FROM {delta('silver', 'liquidaciones')}").first()[0])
 
-    paso("5. Gold: recaudación mensual por distrito y canal de pago")
-    spark.read.format("delta").load(ruta("silver", "liquidaciones")) \
-        .createOrReplaceTempView("silver_liquidaciones")
-    spark.read.format("delta").load(ruta("silver", "contribuyentes")) \
-        .createOrReplaceTempView("silver_contribuyentes")
+    paso("5. Viaje en el tiempo: la tabla silver en la versión 0")
+    antes = spark.sql(
+        f"SELECT COUNT(*) FROM {delta('silver', 'liquidaciones')} VERSION AS OF 0"
+    ).first()[0]
+    ahora = spark.sql(f"SELECT COUNT(*) FROM {delta('silver', 'liquidaciones')}").first()[0]
+    print(f"Filas en la versión 0: {antes}")
+    print(f"Filas en la versión actual: {ahora}")
+
+
+def capa_gold(spark):
+    paso("1. Gold: recaudación mensual por distrito y canal de pago")
+    leer_delta(spark, "silver", "liquidaciones").createOrReplaceTempView("silver_liquidaciones")
+    leer_delta(spark, "silver", "contribuyentes").createOrReplaceTempView("silver_contribuyentes")
     spark.sql("""
         SELECT date_format(l.fecha, 'yyyy-MM') AS mes,
                c.distrito,
@@ -105,15 +125,16 @@ def main():
     print("Filas en gold.recaudacion_mensual:",
           spark.sql(f"SELECT COUNT(*) FROM {delta('gold', 'recaudacion_mensual')}").first()[0])
 
-    paso("6. Viaje en el tiempo: la tabla silver en la versión 0")
-    antes = spark.sql(
-        f"SELECT COUNT(*) FROM {delta('silver', 'liquidaciones')} VERSION AS OF 0"
-    ).first()[0]
-    ahora = spark.sql(f"SELECT COUNT(*) FROM {delta('silver', 'liquidaciones')}").first()[0]
-    print(f"Filas en la versión 0: {antes}")
-    print(f"Filas en la versión actual: {ahora}")
 
-    print("\n[ok] Lakehouse construido. Consultas en ../05_consultas.sh")
+def main():
+    if len(sys.argv) != 2 or sys.argv[1] not in CAPAS:
+        sys.exit("Uso: lakehouse_delta.py {bronze|silver|gold}")
+    capa = sys.argv[1]
+
+    spark = crear_sesion()
+    spark.sparkContext.setLogLevel("WARN")
+    {"bronze": capa_bronze, "silver": capa_silver, "gold": capa_gold}[capa](spark)
+    print(f"\n[ok] Capa {capa} construida.")
     spark.stop()
 
 

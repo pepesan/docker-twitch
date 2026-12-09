@@ -1,7 +1,7 @@
 #!/bin/bash
 # Muestra el timeline de Hudi de silver.liquidaciones y los ficheros escritos por cada commit:
 #   _hoodie_file_name = fichero Parquet escrito por cada commit, con sus filas
-# Uso: ./09_registro_hudi.sh
+# Uso: ./11_registro_hudi.sh
 set -e
 cd "$(dirname "$0")"
 

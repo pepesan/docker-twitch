@@ -1,23 +1,24 @@
-"""Pipeline del lakehouse municipal con Apache Hudi: capas bronze, silver y gold.
+"""Pipeline del lakehouse municipal con Apache Hudi, una tarea Spark por capa.
 
-Mismo caso que el ejemplo 60 (Iceberg) y el 70 (Delta). Demuestra sobre Hudi:
-  1. Carga inicial desde ficheros CSV de origen (commit inicial de silver).
-  2. Evolución de esquema: la carga incremental trae canal_pago y Hudi añade la columna
-     (hoodie.datasource.write.reconcile.schema), sin reescribir los datos anteriores.
-  3. Carga incremental con upsert (actualiza existentes e inserta nuevos).
-  4. Viaje en el tiempo (as.of.instant) sobre el commit inicial.
+Uso: spark-submit lakehouse_hudi.py {bronze|silver|gold}
 
-Las tablas se identifican por su ruta (basePath, en s3a://lakehouse/warehouse de Garage). Hudi no usa catálogo.
-Bronze se guarda como Parquet: el ejemplo trabaja con Hudi en silver y gold.
+  bronze  Ficheros CSV tal cual llegan (todo como texto, en Parquet) en s3a://lakehouse/warehouse.
+  silver  Tipos correctos (commit inicial), evolución de esquema con canal_pago y upsert del día 2,
+          y viaje en el tiempo (as.of.instant) sobre el commit inicial. Lee bronze.
+  gold    Recaudación mensual por distrito y canal, a partir de silver. Lee silver.
+
+Las tablas se identifican por su ruta (basePath). Hudi no usa catálogo en este ejemplo.
 """
 
 import os
+import sys
 
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 
 RAW = os.environ.get("RAW_DIR", "/raw")
 WAREHOUSE = os.environ.get("WAREHOUSE_DIR", "s3a://lakehouse/warehouse")
+CAPAS = ("bronze", "silver", "gold")
 
 
 def ruta(capa, tabla):
@@ -66,6 +67,14 @@ def primer_commit(spark, path):
     return instantes(spark, path)[0]
 
 
+def leer_hudi(spark, capa, tabla):
+    """Lee una tabla Hudi. Si la capa anterior no existe, termina con un mensaje claro."""
+    try:
+        return spark.read.format("hudi").load(ruta(capa, tabla))
+    except Exception:
+        sys.exit(f"La tabla {capa}.{tabla} no existe. Ejecute antes la capa anterior.")
+
+
 def crear_sesion():
     return SparkSession.builder.appName("lakehouse-hudi").getOrCreate()
 
@@ -74,19 +83,19 @@ def paso(titulo):
     print(f"\n=== {titulo}")
 
 
-def main():
-    spark = crear_sesion()
-    spark.sparkContext.setLogLevel("WARN")
-    lectura = spark.read.option("header", True)
-
+def capa_bronze(spark):
     paso("1. Bronze: ficheros tal cual llegan (todo como texto, en Parquet)")
+    lectura = spark.read.option("header", True)
     for nombre in ("contribuyentes", "liquidaciones_dia1", "liquidaciones_dia2"):
         lectura.csv(f"{RAW}/{nombre}.csv").write.mode("overwrite") \
             .parquet(ruta("bronze", nombre))
-        spark.read.parquet(ruta("bronze", nombre)) \
-            .createOrReplaceTempView(f"bronze_{nombre}")
+        print(f"bronze.{nombre}: {spark.read.parquet(ruta('bronze', nombre)).count()} filas")
 
+
+def capa_silver(spark):
     paso("2. Silver: tipos correctos y carga inicial (commit inicial)")
+    for nombre in ("contribuyentes", "liquidaciones_dia1", "liquidaciones_dia2"):
+        spark.read.parquet(ruta("bronze", nombre)).createOrReplaceTempView(f"bronze_{nombre}")
     contribuyentes = spark.sql("""
         SELECT CAST(contribuyente_id AS INT) AS contribuyente_id, nombre, distrito
         FROM bronze_contribuyentes
@@ -130,9 +139,19 @@ def main():
     print("Columnas tras la evolución:", actual.columns)
     print("Filas tras el upsert:", actual.count())
 
-    paso("4. Gold: recaudación mensual por distrito y canal de pago")
-    silver_liq = spark.read.format("hudi").load(ruta("silver", "liquidaciones"))
-    silver_con = spark.read.format("hudi").load(ruta("silver", "contribuyentes"))
+    paso("4. Viaje en el tiempo: la tabla silver en el commit inicial")
+    antes = spark.read.format("hudi").option("as.of.instant", commit_inicial) \
+        .load(ruta("silver", "liquidaciones")).count()
+    ahora = actual.count()
+    print(f"Filas en el commit {commit_inicial}: {antes}")
+    print(f"Filas en la versión actual: {ahora}")
+    print(f"Commit más reciente: {ultimo_commit(spark, ruta('silver', 'liquidaciones'))}")
+
+
+def capa_gold(spark):
+    paso("1. Gold: recaudación mensual por distrito y canal de pago")
+    silver_liq = leer_hudi(spark, "silver", "liquidaciones")
+    silver_con = leer_hudi(spark, "silver", "contribuyentes")
     silver_liq.createOrReplaceTempView("silver_liquidaciones")
     silver_con.createOrReplaceTempView("silver_contribuyentes")
     gold = spark.sql("""
@@ -151,15 +170,16 @@ def main():
     print("Filas en gold.recaudacion_mensual:",
           spark.read.format("hudi").load(ruta("gold", "recaudacion_mensual")).count())
 
-    paso("5. Viaje en el tiempo: la tabla silver en el commit inicial")
-    antes = spark.read.format("hudi").option("as.of.instant", commit_inicial) \
-        .load(ruta("silver", "liquidaciones")).count()
-    ahora = spark.read.format("hudi").load(ruta("silver", "liquidaciones")).count()
-    print(f"Filas en el commit {commit_inicial}: {antes}")
-    print(f"Filas en la versión actual: {ahora}")
-    print(f"Commit más reciente: {ultimo_commit(spark, ruta('silver', 'liquidaciones'))}")
 
-    print("\n[ok] Lakehouse construido. Consultas en ../05_consultas.sh")
+def main():
+    if len(sys.argv) != 2 or sys.argv[1] not in CAPAS:
+        sys.exit("Uso: lakehouse_hudi.py {bronze|silver|gold}")
+    capa = sys.argv[1]
+
+    spark = crear_sesion()
+    spark.sparkContext.setLogLevel("WARN")
+    {"bronze": capa_bronze, "silver": capa_silver, "gold": capa_gold}[capa](spark)
+    print(f"\n[ok] Capa {capa} construida.")
     spark.stop()
 
 
