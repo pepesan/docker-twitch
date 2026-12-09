@@ -1,8 +1,8 @@
-"""Capa gold: recaudación diaria por distrito y tributo, en s3a://lakehouse/gold."""
+"""Capa gold: recaudación diaria por distrito y tributo, en la tabla lh.gold.recaudacion_diaria (Iceberg en Garage)."""
 
 from pyspark.sql import functions as F
 
-from lago import fecha_argumento, leer_particion, ruta, sesion
+from lago import escribir_particion, fecha_argumento, leer_particion, sesion
 
 fecha = fecha_argumento()
 spark = sesion("gold_recaudacion")
@@ -12,8 +12,7 @@ gold = (leer_particion(spark, "silver", "liquidaciones", fecha)
         .agg(F.count("*").alias("liquidaciones"),
              F.sum("importe").alias("importe_total")))
 
-(gold.write.mode("overwrite").partitionBy("fecha")
-     .parquet(ruta("gold", "recaudacion_diaria")))
+escribir_particion(gold, "gold", "recaudacion_diaria")
 
 print(f"RESUMEN gold fecha={fecha} filas={gold.count()}")
 spark.stop()

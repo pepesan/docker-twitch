@@ -4,7 +4,7 @@ set -e
 cd "$(dirname "$0")"
 
 ./00_init.sh
-docker compose up -d --build garage garage-ui spark-master spark-worker
+docker compose up -d garage garage-ui spark-master spark-worker
 
 echo -n "Esperando a Garage"
 for i in $(seq 1 30); do

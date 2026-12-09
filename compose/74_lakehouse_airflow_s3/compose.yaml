@@ -4,10 +4,7 @@ name: lakehouse_airflow_s3
 
 x-airflow-common:
   &airflow-common
-  build:
-    context: .
-    dockerfile: Dockerfile.airflow
-  image: lakehouse-airflow-s3:3.4.0
+  image: pepesan/lakehouse-airflow-s3:3.4.0
   environment:
     AIRFLOW__CORE__EXECUTOR: LocalExecutor
     AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@airflow_postgres/airflow
@@ -40,7 +37,7 @@ services:
     container_name: lakehouse_airflow_garage
     restart: unless-stopped
     ports:
-      - "3900:3900"   # API S3
+      - "3930:3900"   # API S3 (3930 en el host para convivir con 70 y 72)
     volumes:
       - ./volumes/garage/garage.toml:/etc/garage.toml
       - ./volumes/garage/meta:/var/lib/garage/meta
@@ -54,7 +51,7 @@ services:
     depends_on:
       - garage
     ports:
-      - "127.0.0.1:8090:8080"
+      - "127.0.0.1:8094:8080"
     volumes:
       - ./volumes/garage-ui/config.yaml:/app/config.yaml:ro
       - ./volumes/garage-ui/data:/app/data
@@ -97,25 +94,19 @@ services:
 
   # Spark standalone: el master muestra las aplicaciones en marcha y terminadas (8080)
   spark-master:
-    build:
-      context: .
-      dockerfile: Dockerfile.spark
-    image: lakehouse-spark-s3:4.1.4
+    image: pepesan/lakehouse-spark-s3:4.1.4
     container_name: lakehouse_airflow_spark_master
     restart: unless-stopped
     user: root
     command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master --host spark-master --port 7077 --webui-port 8080
     ports:
-      - "8080:8080"   # UI del master
-      - "7077:7077"   # protocolo del master (spark://spark-master:7077)
+      - "8095:8080"   # UI del master (8095 en el host para no chocar con 60, 70 y 72)
+      - "7079:7077"   # protocolo del master (spark://spark-master:7077)
     volumes:
       - ./config/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
 
   spark-worker:
-    build:
-      context: .
-      dockerfile: Dockerfile.spark
-    image: lakehouse-spark-s3:4.1.4
+    image: pepesan/lakehouse-spark-s3:4.1.4
     container_name: lakehouse_airflow_spark_worker
     restart: unless-stopped
     user: root
@@ -123,7 +114,7 @@ services:
       - spark-master
     command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077 --host spark-worker --webui-port 8081
     ports:
-      - "8081:8081"   # UI del worker
+      - "8096:8081"   # UI del worker (8096 en el host)
     volumes:
       - ./config/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
 

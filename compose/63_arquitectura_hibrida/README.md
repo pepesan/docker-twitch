@@ -123,4 +123,4 @@ Resultado esperado tras `01_launch.sh`: 200 eventos en bronze, 400 pagos en silv
 - **Historial de instantáneas:** con Nessie 0.110.1 el listado `.snapshots` muestra solo la instantánea vigente, aunque cada MERGE sí cambia los datos. No se ha verificado si es el comportamiento esperado de Nessie.
 - **Mensaje `TimeoutException` al volcar Kafka:** es la salida normal del consumidor cuando agota `--timeout-ms`. No indica error.
 - Si otro ejemplo usa los puertos `3920`, `19120`, `9092` o `5443`, cambia el mapeo de `compose.yaml` antes de arrancar.
-- La imagen de `20_destroy.sh` es la de Spark construida por `01_launch.sh`. Si no existe, hay que construirla antes.
+- La imagen de Spark es `pepesan/hibrida-spark:4.1.4`. Compose la descarga de Docker Hub si no está en local. Para construirla en local: `./00b_construir_imagen.sh`. Para publicarla: `./00c_subir_imagen.sh`.

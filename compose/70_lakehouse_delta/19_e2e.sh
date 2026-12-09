@@ -16,7 +16,9 @@ check() { local d=$1; shift; if "$@" >/dev/null 2>&1; then echo "[ok] $d"; else 
 
 SALIDA=$(mktemp)
 GOLD=$(mktemp)
-trap 'rm -f "$SALIDA" "$GOLD"' EXIT
+REG=$(mktemp)
+OPT=$(mktemp)
+trap 'rm -f "$SALIDA" "$GOLD" "$REG" "$OPT"' EXIT
 
 step "Destruir restos anteriores" ./20_destroy.sh
 step "Arrancar el lakehouse (master, worker, datos y tablas)" ./01_launch.sh
@@ -28,6 +30,11 @@ check "Filas de la primera versión" grep -q "Filas en la primera versión: 300"
 step "Consultas sobre gold e historial" sh -c "./05_consultas.sh 2>&1 | tee '$GOLD'"
 check "Gold: 20 filas de recaudación mensual" grep -q "Fetched 20 row(s)" "$GOLD"
 check "Historial con MERGE (operación registrada)" grep -q "MERGE" "$GOLD"
+step "Registro de transacciones: acciones de la última versión" sh -c "./09_registro_delta.sh | tee '$REG'"
+check "Registro con ficheros que entran (add)" grep -q "^add" "$REG"
+check "Registro con ficheros que salen (remove)" grep -q "^remove" "$REG"
+step "Compactación con OPTIMIZE" sh -c "./10_optimizar.sh | tee '$OPT'"
+check "OPTIMIZE reduce el número de ficheros activos" sh -c "awk -F': ' '/antes/{a=\$2} /después/{d=\$2} END{exit !(d+0 < a+0)}' '$OPT'"
 step "Destruir el ejemplo" ./20_destroy.sh
 
 echo

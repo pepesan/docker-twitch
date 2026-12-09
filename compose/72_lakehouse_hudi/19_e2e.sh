@@ -16,7 +16,8 @@ check() { local d=$1; shift; if "$@" >/dev/null 2>&1; then echo "[ok] $d"; else 
 
 SALIDA=$(mktemp)
 GOLD=$(mktemp)
-trap 'rm -f "$SALIDA" "$GOLD"' EXIT
+REG=$(mktemp)
+trap 'rm -f "$SALIDA" "$GOLD" "$REG"' EXIT
 
 step "Destruir restos anteriores" ./20_destroy.sh
 step "Arrancar el lakehouse (master, worker, datos y tablas)" ./01_launch.sh
@@ -28,6 +29,9 @@ check "Filas de la primera versión" grep -q "Filas en la primera versión: 300"
 step "Consultas sobre gold e historial" sh -c "./05_consultas.sh 2>&1 | tee '$GOLD'"
 check "Gold: 130 filas de recaudación mensual (mes, distrito y canal)" grep -q "Filas en gold.recaudacion_mensual: 130" "$GOLD"
 check "Historial: carga inicial y upsert registradas (2 commits)" sh -c "[ \$(grep -cE '\\.commit$' '$GOLD') -ge 2 ]"
+step "Timeline y ficheros del último commit" sh -c "./09_registro_hudi.sh | tee '$REG'"
+check "Timeline con commits completados" grep -q "\.commit" "$REG"
+check "Commit con ficheros escritos (parquet)" grep -q "parquet" "$REG"
 step "Destruir el ejemplo" ./20_destroy.sh
 
 echo

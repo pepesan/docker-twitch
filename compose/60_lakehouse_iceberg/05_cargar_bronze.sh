@@ -1,0 +1,14 @@
+#!/bin/bash
+# Tarea Spark de la capa bronze: carga los CSV de volumes/raw en lh.bronze tal cual llegan (todo como texto).
+# Requiere ./01_launch.sh y ./04_generar_datos.sh.
+set -e
+cd "$(dirname "$0")"
+
+if [ ! -f volumes/raw/liquidaciones_dia1.csv ]; then
+  echo "Faltan los CSV de origen en ./volumes/raw. Ejecute antes ./04_generar_datos.sh" >&2
+  exit 1
+fi
+
+docker compose -p lakehouse_iceberg --profile jobs run --rm spark \
+  /opt/spark/bin/spark-submit --master spark://spark-master:7077 /app/scripts/lakehouse_iceberg.py bronze
+echo "Capa bronze lista. Siguiente: ./06_cargar_silver.sh"

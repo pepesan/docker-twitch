@@ -45,9 +45,7 @@ services:
   # Ingesta y consulta RAG (bajo demanda, perfil "jobs")
   rag:
     profiles: ["jobs"]
-    build:
-      context: .
-      dockerfile: Dockerfile.rag
+    image: pepesan/rag-vectores:0.1
     container_name: rag_cliente
     depends_on:
       ollama:

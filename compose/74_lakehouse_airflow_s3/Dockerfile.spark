@@ -9,11 +9,14 @@ RUN echo "16f9de6da5c7862241d55a13d34843404d0cbb88  /opt/spark/jars/hadoop-aws-3
 # bundle del AWS SDK v2 que declara hadoop-aws 3.4.2
 ADD https://repo1.maven.org/maven2/software/amazon/awssdk/bundle/2.29.52/bundle-2.29.52.jar /opt/spark/jars/
 RUN echo "b63eb928c2ac13bde07746bcfe7fb38bbdb4b5c5  /opt/spark/jars/bundle-2.29.52.jar" | sha1sum -c -
+# runtime de Apache Iceberg 1.12.0 para Spark 4.1 (catálogo hadoop sobre Garage)
+ADD https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-spark-runtime-4.1_2.13/1.12.0/iceberg-spark-runtime-4.1_2.13-1.12.0.jar /opt/spark/jars/
+RUN echo "9e395e373a9a99643bf413ca1f74fa0c034887b4  /opt/spark/jars/iceberg-spark-runtime-4.1_2.13-1.12.0.jar" | sha1sum -c -
 # driver JDBC para leer el origen PostgreSQL
 ADD https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.15/postgresql-42.7.15.jar /opt/spark/jars/
 RUN echo "b914f940d45e3a661e9faab38b0091f432b65c27  /opt/spark/jars/postgresql-42.7.15.jar" | sha1sum -c -
 
 # ADD deja los jars con permisos 600 de root; el usuario spark debe poder leerlos
-RUN chmod 644 /opt/spark/jars/hadoop-aws-3.4.2.jar /opt/spark/jars/bundle-2.29.52.jar /opt/spark/jars/postgresql-42.7.15.jar
+RUN chmod 644 /opt/spark/jars/hadoop-aws-3.4.2.jar /opt/spark/jars/bundle-2.29.52.jar /opt/spark/jars/postgresql-42.7.15.jar /opt/spark/jars/iceberg-spark-runtime-4.1_2.13-1.12.0.jar
 
 USER spark

@@ -46,6 +46,8 @@ Cada dominio es dueño de sus datos y los expone solo a través de su producto (
 | Script | Función |
 |---|---|
 | `./00_init.sh` | Crea los directorios de datos. |
+| `./00b_construir_imagen.sh` | Opcional. Construye en local `pepesan/data-mesh-plataforma:0.1` (la plataforma). Sin él, Compose usa la imagen de Docker Hub. |
+| `./00c_subir_imagen.sh` | Sube a Docker Hub la imagen local con ese nombre (requiere `docker login`). |
 | `./01_launch.sh` | Levanta los dos dominios, espera a que estén sanos y ejecuta la plataforma completa. |
 | `./02_ps.sh` | Estado de los dominios. |
 | `./03_logs.sh [servicio]` | Logs en vivo. |

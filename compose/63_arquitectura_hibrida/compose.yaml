@@ -89,10 +89,7 @@ services:
   # ─── Spark + Iceberg + Python (uv). Lanza trabajos bajo demanda ───────────
   spark:
     profiles: ["jobs"]
-    build:
-      context: .
-      dockerfile: Dockerfile.spark
-    image: hibrida-spark:4.1.4
+    image: pepesan/hibrida-spark:4.1.4
     container_name: hibrida_spark
     user: root
     working_dir: /app

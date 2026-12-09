@@ -46,9 +46,7 @@ services:
   # Solo se ejecuta bajo demanda (perfil "etl") con 04_cargar_dw.sh
   etl:
     profiles: ["etl"]
-    build:
-      context: .
-      dockerfile: Dockerfile.etl
+    image: pepesan/data-warehouse-etl:0.1
     container_name: dw_etl
     depends_on:
       oltp_mysql:

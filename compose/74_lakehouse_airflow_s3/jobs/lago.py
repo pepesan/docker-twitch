@@ -1,11 +1,16 @@
-"""Utilidades comunes de los jobs de Spark: rutas del lago en Garage (S3A) y lectura del origen por JDBC."""
+"""Utilidades comunes de los jobs de Spark: tablas Apache Iceberg en el catálogo "lh" (warehouse en Garage, S3A)
+y lectura del origen por JDBC.
+
+Cada escritura reemplaza solo la partición fecha=... que se procesa (overwritePartitions): repetir una fecha
+no duplica filas. La primera escritura de una tabla la crea particionada por fecha.
+"""
 
 import os
 import sys
 
 from pyspark.sql import DataFrame, SparkSession
 
-LAGO = "s3a://lakehouse"
+CAPAS = ("bronze", "silver", "gold")
 
 
 def fecha_argumento() -> str:
@@ -15,19 +20,28 @@ def fecha_argumento() -> str:
     return sys.argv[1]
 
 
-def ruta(capa: str, tabla: str) -> str:
-    return f"{LAGO}/{capa}/{tabla}"
+def tabla(capa: str, nombre: str) -> str:
+    return f"lh.{capa}.{nombre}"
 
 
 def sesion(nombre: str) -> SparkSession:
     spark = SparkSession.builder.appName(nombre).getOrCreate()
-    # Solo se reemplaza la partición fecha=... que se procesa; el resto del lago queda intacto
-    spark.conf.set("spark.sql.sources.partitionOverwriteMode", "dynamic")
+    for capa in CAPAS:
+        spark.sql(f"CREATE NAMESPACE IF NOT EXISTS lh.{capa}")
     return spark
 
 
-def leer_particion(spark: SparkSession, capa: str, tabla: str, fecha: str) -> DataFrame:
-    return spark.read.parquet(ruta(capa, tabla)).where(f"fecha = DATE '{fecha}'")
+def leer_particion(spark: SparkSession, capa: str, nombre: str, fecha: str) -> DataFrame:
+    return spark.table(tabla(capa, nombre)).where(f"fecha = DATE '{fecha}'")
+
+
+def escribir_particion(df: DataFrame, capa: str, nombre: str) -> None:
+    """Reemplaza la partición de fecha del DataFrame. Crea la tabla si todavía no existe."""
+    destino = tabla(capa, nombre)
+    if df.sparkSession.catalog.tableExists(destino):
+        df.writeTo(destino).overwritePartitions()
+    else:
+        df.writeTo(destino).partitionedBy("fecha").create()
 
 
 def leer_origen(spark: SparkSession, fecha: str) -> DataFrame:

@@ -1,23 +1,36 @@
 #!/bin/bash
-# Construye la imagen de Spark + Iceberg, genera los datos de origen y construye
-# el lakehouse (bronze, silver y gold) con cargas, MERGE y viajes en el tiempo.
+# Levanta el sistema: Garage, Garage UI (bucket lakehouse y claves) y el cluster Spark (master y worker).
+# No genera datos ni construye tablas: eso lo hacen los pasos siguientes.
 set -e
 cd "$(dirname "$0")"
 
 ./00_init.sh
 
+echo "==> Levantando Garage y Garage UI"
+docker compose -p lakehouse_iceberg up -d garage garage-ui
+echo -n "Esperando a Garage"
+for i in $(seq 1 30); do
+  if docker compose -p lakehouse_iceberg exec -T garage /garage -c /etc/garage.toml status >/dev/null 2>&1; then
+    echo " ... listo"
+    break
+  fi
+  echo -n "."
+  sleep 2
+done
+
+echo "==> Creando el bucket lakehouse y las claves de acceso"
+./08_crear_lago.sh
+
 echo "==> Levantando el cluster Spark standalone (master y worker)"
-docker compose -p lakehouse_iceberg up -d --build spark-master spark-worker
-
-echo "==> Generando ficheros de origen en ./volumes/raw"
-docker compose -p lakehouse_iceberg --profile jobs run --rm --build spark \
-  python3 scripts/generar_datos.py
-
-echo "==> Construyendo el lakehouse con Spark"
-docker compose -p lakehouse_iceberg --profile jobs run --rm spark \
-  /opt/spark/bin/spark-submit --master spark://spark-master:7077 /app/scripts/lakehouse_iceberg.py
+docker compose -p lakehouse_iceberg up -d spark-master spark-worker
 
 echo
-echo "UI del master Spark (aplicaciones en marcha): http://localhost:8080"
-echo "Lakehouse listo en ./volumes/warehouse"
-echo "Consultas: ./05_consultas.sh"
+echo "Sistema levantado:"
+echo "  Garage UI (bucket lakehouse): http://localhost:8090"
+echo "  UI del master Spark:          http://localhost:8080"
+echo
+echo "Siguientes pasos:"
+echo "  ./04_generar_datos.sh      genera los CSV de origen en ./volumes/raw"
+echo "  ./05_cargar_bronze.sh     carga la capa bronze (tarea Spark)"
+echo "  ./06_cargar_silver.sh     carga la capa silver: tipos, esquema, MERGE y viaje en el tiempo"
+echo "  ./07_cargar_gold.sh       carga la capa gold: recaudación mensual"

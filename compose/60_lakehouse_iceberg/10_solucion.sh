@@ -12,7 +12,7 @@ spark_sql() {
 
 PRIMERA=$(spark_sql -e "SELECT snapshot_id FROM lh.silver.liquidaciones.snapshots ORDER BY committed_at LIMIT 1;" | tail -n 1)
 if [ -z "$PRIMERA" ]; then
-  echo "No hay instantáneas en lh.silver.liquidaciones. Ejecute antes ./01_launch.sh" >&2
+  echo "No hay instantáneas en lh.silver.liquidaciones. Ejecute antes ./06_cargar_silver.sh" >&2
   exit 1
 fi
 echo "Primera instantánea: $PRIMERA"

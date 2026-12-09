@@ -19,13 +19,17 @@ GOLD=$(mktemp)
 trap 'rm -f "$SALIDA" "$GOLD"' EXIT
 
 step "Destruir restos anteriores" ./20_destroy.sh
-step "Arrancar el lakehouse (master, worker, datos y tablas)" ./01_launch.sh
+step "Arrancar el sistema (Garage, bucket y Spark)" ./01_launch.sh
+step "Generar los ficheros de origen" ./04_generar_datos.sh
+step "Capa bronze (tarea Spark)" ./05_cargar_bronze.sh
+step "Capa silver (tarea Spark)" ./06_cargar_silver.sh
+step "Capa gold (tarea Spark)" ./07_cargar_gold.sh
 check "Spark master responde" curl -sf -o /dev/null http://localhost:8080/
 check "Spark worker responde" curl -sf -o /dev/null http://localhost:8081/
-step "Solución del ejercicio (viaje en el tiempo)" sh -c "./07_solucion.sh | tee '$SALIDA'"
+step "Solución del ejercicio (viaje en el tiempo)" sh -c "./10_solucion.sh | tee '$SALIDA'"
 check "Filas actuales de silver.liquidaciones" grep -q "Filas actuales: 320" "$SALIDA"
 check "Filas de la primera versión" grep -q "Filas en la primera versión: 300" "$SALIDA"
-step "Consultas sobre gold e instantáneas" sh -c "./05_consultas.sh 2>&1 | tee '$GOLD'"
+step "Consultas sobre gold e instantáneas" sh -c "./09_consultas.sh 2>&1 | tee '$GOLD'"
 check "Gold: 20 filas de recaudación mensual" grep -q "Fetched 20 row(s)" "$GOLD"
 check "Historial: dos escrituras (carga inicial y MERGE)" sh -c "grep -c 'overwrite\$' '$GOLD' | grep -qx 2"
 step "Destruir el ejemplo" ./20_destroy.sh

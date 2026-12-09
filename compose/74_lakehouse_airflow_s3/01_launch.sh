@@ -27,8 +27,8 @@ done
 echo
 echo "Servicios:"
 echo "  Airflow (UI)       http://localhost:8088   usuario: airflow  (contraseña: ./04_show_user_password.sh)"
-echo "  Spark master       http://localhost:8080"
-echo "  Spark worker       http://localhost:8081"
-echo "  Garage UI          http://localhost:8090   (sin login, solo localhost)"
-echo "  Garage S3 API      http://localhost:3900   (bucket lakehouse)"
+echo "  Spark master       http://localhost:8095"
+echo "  Spark worker       http://localhost:8096"
+echo "  Garage UI          http://localhost:8094   (sin login, solo localhost)"
+echo "  Garage S3 API      http://localhost:3930   (bucket lakehouse)"
 echo "  Origen PostgreSQL  localhost:5445         usuario origen / contraseña origen, base ayuntamiento"

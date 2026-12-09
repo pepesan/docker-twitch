@@ -134,6 +134,5 @@ Un modelo más grande suele reducir estas limitaciones, pero necesita más RAM y
 
 ## Imagen publicada en Docker Hub
 
-- `pepesan/agente-mcp-dw:0.1` (imagen de este ejemplo, construida en local y subida a Docker Hub)
-
-El compose usa el nombre local de la imagen. Para usar la publicada sin construirla: `docker pull pepesan/<imagen>` y `docker tag pepesan/<imagen> <nombre-local>`.
+- `pepesan/agente-mcp-dw:0.1`: imagen de este ejemplo. El compose la usa directamente; si no está en local, la descarga de Docker Hub.
+- Para construirla en local (por ejemplo, si cambias `Dockerfile.agente`): `./00b_construir_imagen.sh`. Para publicarla con el mismo nombre: `./00c_subir_imagen.sh` (requiere `docker login`).

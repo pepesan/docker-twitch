@@ -1,0 +1,9 @@
+#!/bin/bash
+# Tarea Spark de la capa silver: tipos correctos desde bronze, evolución de esquema, MERGE del día 2
+# y viaje en el tiempo sobre la instantánea inicial. Requiere ./05_cargar_bronze.sh.
+set -e
+cd "$(dirname "$0")"
+
+docker compose -p lakehouse_iceberg --profile jobs run --rm spark \
+  /opt/spark/bin/spark-submit --master spark://spark-master:7077 /app/scripts/lakehouse_iceberg.py silver
+echo "Capa silver lista. Siguiente: ./07_cargar_gold.sh"

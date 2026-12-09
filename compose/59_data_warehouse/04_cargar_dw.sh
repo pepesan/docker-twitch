@@ -3,4 +3,4 @@
 # Es idempotente: se puede ejecutar tantas veces como haga falta.
 set -e
 cd "$(dirname "$0")"
-docker compose -p data_warehouse --profile etl run --rm --build etl
+docker compose -p data_warehouse --profile etl run --rm etl

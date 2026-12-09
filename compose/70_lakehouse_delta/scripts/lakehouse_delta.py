@@ -6,7 +6,7 @@ Mismo caso que los ejemplos 60 (Iceberg) y 72 (Hudi). Demuestra sobre Delta Lake
   3. Carga incremental con MERGE (ACID: actualiza existentes e inserta nuevos).
   4. Viaje en el tiempo (VERSION AS OF) sobre la versión inicial.
 
-Las tablas se identifican por su ruta (delta.`/warehouse/...`); no hay catálogo externo.
+Las tablas se identifican por su ruta (delta.`s3a://lakehouse/warehouse/...`); no hay catálogo externo.
 La configuración de Delta está en config/spark-defaults.conf.
 """
 
@@ -15,7 +15,7 @@ import os
 from pyspark.sql import SparkSession
 
 RAW = os.environ.get("RAW_DIR", "/raw")
-WAREHOUSE = os.environ.get("WAREHOUSE_DIR", "/warehouse")
+WAREHOUSE = os.environ.get("WAREHOUSE_DIR", "s3a://lakehouse/warehouse")
 
 
 def ruta(capa, tabla):

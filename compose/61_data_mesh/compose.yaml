@@ -45,9 +45,7 @@ services:
   # Se ejecuta bajo demanda con el perfil "jobs".
   plataforma:
     profiles: ["jobs"]
-    build:
-      context: .
-      dockerfile: Dockerfile.plataforma
+    image: pepesan/data-mesh-plataforma:0.1
     container_name: dm_plataforma
     depends_on:
       tributos_postgres:

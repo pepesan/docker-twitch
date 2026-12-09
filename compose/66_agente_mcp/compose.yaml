@@ -48,10 +48,7 @@ services:
   # Agente y servidor MCP (perfil jobs: se ejecuta bajo demanda)
   agente:
     profiles: ["jobs"]
-    build:
-      context: .
-      dockerfile: Dockerfile.agente
-    image: agente-mcp-dw:0.1
+    image: pepesan/agente-mcp-dw:0.1
     container_name: agente_cliente
     env_file:
       - ./config/modelo.env

@@ -25,12 +25,12 @@ origen_postgres ──JDBC──▶ spark-submit (desde airflow-scheduler) ─�
 
 | Servicio | Imagen | Función | Puerto en el host |
 |---|---|---|---|
-| `garage` | `dxflrs/garage:v2.6.0` | Almacenamiento S3 (lago) | 3900 (API S3) |
-| `garage-ui` | `noooste/garage-ui:v0.14.0` | Interfaz web de Garage | 127.0.0.1:8090 |
+| `garage` | `dxflrs/garage:v2.6.0` | Almacenamiento S3 (lago) | 3930 (API S3) |
+| `garage-ui` | `noooste/garage-ui:v0.14.0` | Interfaz web de Garage | 127.0.0.1:8094 |
 | `origen_postgres` | `postgres:19.0` | Origen: tabla `liquidaciones` | 5445 |
 | `airflow_postgres` | `postgres:19.0` | Metadatos de Airflow | — |
-| `spark-master` | `lakehouse-spark-s3:4.1.4` (construida aquí) | Master Spark standalone | 8080 (UI), 7077 |
-| `spark-worker` | `lakehouse-spark-s3:4.1.4` | Ejecutor Spark | 8081 (UI) |
+| `spark-master` | `lakehouse-spark-s3:4.1.4` (construida aquí) | Master Spark standalone | 8095 (UI), 7079 |
+| `spark-worker` | `lakehouse-spark-s3:4.1.4` | Ejecutor Spark | 8096 (UI) |
 | `airflow-api-server` | `lakehouse-airflow-s3:3.4.0` | UI y API de Airflow | 8088 |
 | `airflow-scheduler` | igual | Planifica el DAG y ejecuta las tareas (`LocalExecutor`) | — |
 | `airflow-dag-processor` | igual | Procesa los ficheros de `dags/` | — |
@@ -49,6 +49,8 @@ Desde la red de Compose, los servicios se nombran por su nombre de servicio (`ga
 | PostgreSQL (driver JDBC) | 42.7.15 | jar con sha1 verificado en `Dockerfile.spark` |
 | Garage | v2.6.0 | `dxflrs/garage` |
 | PostgreSQL | 19.0 | `postgres:19.0` |
+
+Imágenes propias del ejemplo, publicadas en Docker Hub: `pepesan/lakehouse-airflow-s3:3.4.0` y `pepesan/lakehouse-spark-s3:4.1.4`. Compose las descarga si no están en local. Para construirlas en local: `./00b_construir_imagen.sh`. Para publicarlas: `./00c_subir_imagen.sh` (requiere `docker login`).
 
 ## Credenciales de laboratorio
 

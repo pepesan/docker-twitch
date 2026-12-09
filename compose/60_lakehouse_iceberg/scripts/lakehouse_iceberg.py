@@ -1,20 +1,22 @@
-"""Pipeline del lakehouse municipal: capas bronze, silver y gold en tablas Apache Iceberg.
+"""Pipeline del lakehouse municipal en tablas Apache Iceberg, una tarea Spark por capa.
 
-Demuestra sobre Iceberg:
-  1. Carga inicial (CTAS) desde ficheros CSV de origen.
-  2. Evolución de esquema (ALTER TABLE ... ADD COLUMN, sin reescribir datos).
-  3. Carga incremental con MERGE (ACID: actualiza existentes e inserta nuevos).
-  4. Viaje en el tiempo (VERSION AS OF) sobre una instantánea anterior.
+Uso: spark-submit lakehouse_iceberg.py {bronze|silver|gold}
 
-El catálogo es de tipo Hadoop sobre el sistema de ficheros del contenedor
-(/warehouse, montado desde ./volumes/warehouse).
+  bronze  Ficheros CSV tal cual llegan (todo como texto), en lh.bronze.*.
+  silver  Tipos correctos (CTAS), evolución de esquema, MERGE del día 2 y viaje en el tiempo
+          (VERSION AS OF) sobre la instantánea inicial. Lee lh.bronze.*.
+  gold    Recaudación mensual por distrito y canal, a partir de silver. Lee lh.silver.*.
+
+El catálogo es de tipo Hadoop y el warehouse está en el bucket lakehouse de Garage (s3a://lakehouse/warehouse).
 """
 
 import os
+import sys
 
 from pyspark.sql import SparkSession
 
 RAW = os.environ.get("RAW_DIR", "/raw")
+CAPAS = ("bronze", "silver", "gold")
 
 
 def crear_sesion():
@@ -24,7 +26,7 @@ def crear_sesion():
                 "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions")
         .config("spark.sql.catalog.lh", "org.apache.iceberg.spark.SparkCatalog")
         .config("spark.sql.catalog.lh.type", "hadoop")
-        .config("spark.sql.catalog.lh.warehouse", "file:///warehouse")
+        .config("spark.sql.catalog.lh.warehouse", "s3a://lakehouse/warehouse")
         .getOrCreate()
     )
 
@@ -33,22 +35,32 @@ def paso(titulo):
     print(f"\n=== {titulo}")
 
 
-def main():
-    spark = crear_sesion()
-    spark.sparkContext.setLogLevel("WARN")
+def exigir_tabla(spark, nombre):
+    """Falla con un mensaje claro si la capa anterior no se ha cargado."""
+    if not spark.catalog.tableExists(nombre):
+        sys.exit(f"La tabla {nombre} no existe. Ejecute antes la capa anterior.")
 
+
+def capa_bronze(spark):
     paso("1. Namespaces bronze, silver y gold")
     for ns in ("bronze", "silver", "gold"):
         spark.sql(f"CREATE NAMESPACE IF NOT EXISTS lh.{ns}")
 
     paso("2. Bronze: ficheros tal cual llegan (todo como texto)")
     lectura = spark.read.option("header", True)
-    lectura.csv(f"{RAW}/contribuyentes.csv").writeTo("lh.bronze.contribuyentes") \
-        .using("iceberg").createOrReplace()
-    lectura.csv(f"{RAW}/liquidaciones_dia1.csv").writeTo("lh.bronze.liquidaciones_dia1") \
-        .using("iceberg").createOrReplace()
+    for fichero, tabla in (("contribuyentes.csv", "contribuyentes"),
+                           ("liquidaciones_dia1.csv", "liquidaciones_dia1"),
+                           ("liquidaciones_dia2.csv", "liquidaciones_dia2")):
+        lectura.csv(f"{RAW}/{fichero}").writeTo(f"lh.bronze.{tabla}") \
+            .using("iceberg").createOrReplace()
+        print(f"lh.bronze.{tabla}: {spark.table(f'lh.bronze.{tabla}').count()} filas")
 
-    paso("3. Silver: tipos correctos y carga inicial")
+
+def capa_silver(spark):
+    exigir_tabla(spark, "lh.bronze.liquidaciones_dia1")
+    exigir_tabla(spark, "lh.bronze.liquidaciones_dia2")
+
+    paso("1. Silver: tipos correctos y carga inicial")
     spark.sql("""
         CREATE OR REPLACE TABLE lh.silver.contribuyentes USING iceberg AS
         SELECT CAST(contribuyente_id AS INT) AS contribuyente_id, nombre, distrito
@@ -73,12 +85,10 @@ def main():
     print("Filas tras la carga inicial:",
           spark.sql("SELECT COUNT(*) FROM lh.silver.liquidaciones").first()[0])
 
-    paso("4. Evolución de esquema: se añade la columna canal_pago (sin reescribir datos)")
+    paso("2. Evolución de esquema: se añade la columna canal_pago (sin reescribir datos)")
     spark.sql("ALTER TABLE lh.silver.liquidaciones ADD COLUMN canal_pago STRING")
 
-    paso("5. Carga incremental con MERGE (día 2)")
-    lectura.csv(f"{RAW}/liquidaciones_dia2.csv").writeTo("lh.bronze.liquidaciones_dia2") \
-        .using("iceberg").createOrReplace()
+    paso("3. Carga incremental con MERGE (día 2)")
     spark.sql("""
         MERGE INTO lh.silver.liquidaciones t
         USING (
@@ -98,7 +108,20 @@ def main():
     print("Filas tras el MERGE:",
           spark.sql("SELECT COUNT(*) FROM lh.silver.liquidaciones").first()[0])
 
-    paso("6. Gold: recaudación mensual por distrito y canal de pago")
+    paso("4. Viaje en el tiempo: la tabla silver en la instantánea inicial")
+    antes = spark.sql(
+        f"SELECT COUNT(*) FROM lh.silver.liquidaciones VERSION AS OF {instantanea_inicial}"
+    ).first()[0]
+    ahora = spark.sql("SELECT COUNT(*) FROM lh.silver.liquidaciones").first()[0]
+    print(f"Filas en la instantánea {instantanea_inicial}: {antes}")
+    print(f"Filas en la versión actual: {ahora}")
+
+
+def capa_gold(spark):
+    exigir_tabla(spark, "lh.silver.liquidaciones")
+    exigir_tabla(spark, "lh.silver.contribuyentes")
+
+    paso("1. Gold: recaudación mensual por distrito y canal de pago")
     spark.sql("""
         CREATE OR REPLACE TABLE lh.gold.recaudacion_mensual USING iceberg AS
         SELECT date_format(l.fecha, 'yyyy-MM') AS mes,
@@ -113,15 +136,16 @@ def main():
     print("Filas en gold.recaudacion_mensual:",
           spark.sql("SELECT COUNT(*) FROM lh.gold.recaudacion_mensual").first()[0])
 
-    paso("7. Viaje en el tiempo: la tabla silver en la instantánea inicial")
-    antes = spark.sql(
-        f"SELECT COUNT(*) FROM lh.silver.liquidaciones VERSION AS OF {instantanea_inicial}"
-    ).first()[0]
-    ahora = spark.sql("SELECT COUNT(*) FROM lh.silver.liquidaciones").first()[0]
-    print(f"Filas en la instantánea {instantanea_inicial}: {antes}")
-    print(f"Filas en la versión actual: {ahora}")
 
-    print("\n[ok] Lakehouse construido. Consultas en ../05_consultas.sh")
+def main():
+    if len(sys.argv) != 2 or sys.argv[1] not in CAPAS:
+        sys.exit("Uso: lakehouse_iceberg.py {bronze|silver|gold}")
+    capa = sys.argv[1]
+
+    spark = crear_sesion()
+    spark.sparkContext.setLogLevel("WARN")
+    {"bronze": capa_bronze, "silver": capa_silver, "gold": capa_gold}[capa](spark)
+    print(f"\n[ok] Capa {capa} construida.")
     spark.stop()
 
 

@@ -1,8 +1,8 @@
-"""Capa silver: tipos normalizados, distrito en mayúsculas y sin duplicados, en s3a://lakehouse/silver."""
+"""Capa silver: tipos normalizados, distrito en mayúsculas y sin duplicados, en la tabla lh.silver.liquidaciones (Iceberg en Garage)."""
 
 from pyspark.sql import functions as F
 
-from lago import fecha_argumento, leer_particion, ruta, sesion
+from lago import escribir_particion, fecha_argumento, leer_particion, sesion
 
 fecha = fecha_argumento()
 spark = sesion("silver_liquidaciones")
@@ -18,8 +18,7 @@ silver = (leer_particion(spark, "bronze", "liquidaciones", fecha)
               F.col("fecha"),
           ))
 
-(silver.write.mode("overwrite").partitionBy("fecha")
-       .parquet(ruta("silver", "liquidaciones")))
+escribir_particion(silver, "silver", "liquidaciones")
 
 print(f"RESUMEN silver fecha={fecha} filas={silver.count()}")
 spark.stop()

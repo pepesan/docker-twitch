@@ -1,33 +1,59 @@
 services:
+  # Almacenamiento S3 compatible (Garage). Las tablas Delta viven en el bucket lakehouse.
+  # Siempre levantado (./01_launch.sh).
+  garage:
+    image: dxflrs/garage:v2.6.0
+    container_name: lakehouse_delta_garage
+    restart: unless-stopped
+    ports:
+      - "3900:3900"   # API S3
+    volumes:
+      - ./volumes/garage/garage.toml:/etc/garage.toml
+      - ./volumes/garage/meta:/var/lib/garage/meta
+      - ./volumes/garage/data:/var/lib/garage/data
+
+  # Interfaz web de Garage (Garage UI, MIT, imagen fijada). Solo en localhost, sin login en el laboratorio.
+  garage-ui:
+    image: noooste/garage-ui:v0.14.0
+    container_name: lakehouse_delta_garage_ui
+    restart: unless-stopped
+    depends_on:
+      - garage
+    ports:
+      - "127.0.0.1:8092:8080"   # http://localhost:8092
+    volumes:
+      - ./volumes/garage-ui/config.yaml:/app/config.yaml:ro
+      - ./volumes/garage-ui/data:/app/data
+
   # Imagen con Spark y Delta Lake. No es un servicio permanente: cada paso del
   # laboratorio lanza un contenedor efímero con "docker compose run".
   spark:
     profiles: ["jobs"]
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: lakehouse-delta-spark:4.2.0
+    image: pepesan/lakehouse-delta-spark:4.2.0
     container_name: delta_spark
     user: root
     working_dir: /app
     environment:
       RAW_DIR: /raw
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+    env_file:
+      # Clave de acceso a Garage creada por ./08_crear_lago.sh (no versionada)
+      - path: ./volumes/garage/practica.env
+        required: false
     depends_on:
+      - garage
       - spark-master
       - spark-worker
     volumes:
-      - ./volumes/warehouse:/warehouse
       - ./volumes/raw:/raw
       - ./scripts:/app/scripts:ro
       - ./config/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
 
-  # Spark standalone: el master muestra en su UI (8080) las aplicaciones en marcha.
+  # Spark standalone: el master muestra en su UI (8090) las aplicaciones en marcha.
   # Siempre levantado (./01_launch.sh). Los trabajos del perfil "jobs" se envían a él.
   spark-master:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: lakehouse-delta-spark:4.2.0
+    image: pepesan/lakehouse-delta-spark:4.2.0
     container_name: delta_spark_master
     restart: unless-stopped
     user: root
@@ -39,19 +65,23 @@ services:
       - ./config/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
 
   spark-worker:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: lakehouse-delta-spark:4.2.0
+    image: pepesan/lakehouse-delta-spark:4.2.0
     container_name: delta_spark_worker
     restart: unless-stopped
     user: root
     depends_on:
+      - garage
       - spark-master
+    environment:
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+    env_file:
+      # Los ejecutores escriben en Garage: necesitan la misma clave que el driver
+      - path: ./volumes/garage/practica.env
+        required: false
     command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077 --host spark-worker --webui-port 8081
     ports:
       - "8091:8081"   # UI del worker
     volumes:
-      - ./volumes/warehouse:/warehouse
       - ./volumes/raw:/raw
       - ./config/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro

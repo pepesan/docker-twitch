@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 
 ./00_init.sh
 
-docker compose -p data_warehouse up -d --build --wait oltp_mysql dw_postgres adminer
+docker compose -p data_warehouse up -d --wait oltp_mysql dw_postgres adminer
 ./04_cargar_dw.sh
 
 echo

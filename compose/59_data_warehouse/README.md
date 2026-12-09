@@ -39,7 +39,9 @@ El DW usa un **esquema en estrella**: una tabla de hechos (`fact_liquidaciones`,
 | Script | Función |
 |---|---|
 | `./00_init.sh` | Crea los directorios de datos en `volumes/`. Es idempotente. |
-| `./01_launch.sh` | Construye y arranca MySQL, PostgreSQL y Adminer, espera a que estén sanos y carga el DW. |
+| `./00b_construir_imagen.sh` | Opcional. Construye en local `pepesan/data-warehouse-etl:0.1` (el ETL). Sin él, Compose usa la imagen de Docker Hub. |
+| `./00c_subir_imagen.sh` | Sube a Docker Hub la imagen local con ese nombre (requiere `docker login`). |
+| `./01_launch.sh` | Arranca MySQL, PostgreSQL y Adminer, espera a que estén sanos y carga el DW. |
 | `./02_ps.sh` | Estado de los contenedores. |
 | `./03_logs.sh [servicio]` | Logs en vivo. Sin argumentos muestra todos los servicios. |
 | `./04_cargar_dw.sh` | Ejecuta el ETL. Es idempotente: vacía el DW y lo recarga en una sola transacción. |

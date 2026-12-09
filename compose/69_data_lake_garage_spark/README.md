@@ -37,6 +37,7 @@ ficheros/*.csv ──► aws.sh (AWS CLI en Docker) ──► Garage (bucket dat
 | Script | Función |
 |---|---|
 | `./00_init.sh` | Crea `volumes/` y genera los secretos (RPC y token de administración) fuera del repositorio. |
+| `./00b_construir_imagen.sh` | Opcional. Construye en local `pepesan/lago_spark:4.1.4` desde el Dockerfile. Sin él, Compose descarga la imagen publicada en Docker Hub. |
 | `./01_launch.sh` | Arranca Garage, Garage UI, Spark master y worker. Espera a que Garage responda. |
 | `./02_ps.sh` / `./03_logs.sh` | Estado y logs. |
 | `./04_crear_lago.sh` | Configura el nodo, crea la clave `practica` y el bucket `data-lake`. Es idempotente. |
@@ -76,11 +77,12 @@ Las cifras se comprueban contra los CSV de `ficheros/` (10 filas).
 - El job se envía al master `spark://spark-master:7077`, no corre en local. Las credenciales llegan como propiedades `spark.hadoop.fs.s3a.*`, que Spark oculta en su UI.
 - La imagen añade `hadoop-aws` 3.4.2 y el bundle del SDK 2.29.52 (verificados por SHA-1). Son de unos 640 MB, por lo que el primer build tarda.
 - Garage UI es un proyecto de terceros: fijado a `v0.14.0`. No hay login en este laboratorio.
+- **Spark UI y el modo proxy:** `config/spark-defaults.conf` activa `spark.ui.reverseProxy`. Las páginas de workers, aplicaciones y logs se abren a través del master (`http://localhost:8080/proxy/...`). Sin esta opción, los enlaces apuntan a `spark-worker:8081`, que solo resuelve dentro de la red de Compose.
+- **Ejecutores en `KILLED`:** al terminar una aplicación, el master para sus ejecutores. Cada uno queda en «Removed Executors» con estado `KILLED`, y sus logs terminan con `Driver commanded a shutdown` y `RECEIVED SIGNAL TERM`. Es el final normal de un job que ha terminado bien: la aplicación figura como `FINISHED`. Ver la captura `courses/arquitecto-datos-eustat/assets/capturas/M2/M2-047-ej69-spark-ejecutores.png`.
 
 ---
 
 ## Imagen publicada en Docker Hub
 
-- `pepesan/lago_spark:4.1.4` (imagen de este ejemplo, construida en local y subida a Docker Hub)
-
-El compose usa el nombre local de la imagen. Para usar la publicada sin construirla: `docker pull pepesan/<imagen>` y `docker tag pepesan/<imagen> <nombre-local>`.
+- `pepesan/lago_spark:4.1.4`: imagen de este ejemplo. El compose la usa directamente; si no está en local, la descarga de Docker Hub en `./01_launch.sh`.
+- Para construirla en local (por ejemplo, si cambias el Dockerfile): `./00b_construir_imagen.sh`. Compose usa la copia local con el mismo nombre.

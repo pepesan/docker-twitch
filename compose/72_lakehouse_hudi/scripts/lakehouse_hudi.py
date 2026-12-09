@@ -7,7 +7,7 @@ Mismo caso que el ejemplo 60 (Iceberg) y el 70 (Delta). Demuestra sobre Hudi:
   3. Carga incremental con upsert (actualiza existentes e inserta nuevos).
   4. Viaje en el tiempo (as.of.instant) sobre el commit inicial.
 
-Las tablas se identifican por su ruta (basePath). Hudi no usa catálogo en este ejemplo.
+Las tablas se identifican por su ruta (basePath, en s3a://lakehouse/warehouse de Garage). Hudi no usa catálogo.
 Bronze se guarda como Parquet: el ejemplo trabaja con Hudi en silver y gold.
 """
 
@@ -17,7 +17,7 @@ from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 
 RAW = os.environ.get("RAW_DIR", "/raw")
-WAREHOUSE = os.environ.get("WAREHOUSE_DIR", "/warehouse")
+WAREHOUSE = os.environ.get("WAREHOUSE_DIR", "s3a://lakehouse/warehouse")
 
 
 def ruta(capa, tabla):
@@ -35,7 +35,15 @@ def opciones(tabla, clave, precombinacion, operacion="upsert"):
     }
 
 
-def instantes(path):
+def listar_timeline(spark, path):
+    """Nombres de los ficheros de .hoodie/timeline, con la API de Hadoop (funciona en S3A y en local)."""
+    jvm = spark.sparkContext._jvm
+    directorio = jvm.org.apache.hadoop.fs.Path(f"{path}/.hoodie/timeline")
+    fs = directorio.getFileSystem(spark.sparkContext._jsc.hadoopConfiguration())
+    return [st.getPath().getName() for st in fs.listStatus(directorio)]
+
+
+def instantes(spark, path):
     """Instantes completados del timeline de Hudi (commit, replacecommit y deltacommit).
 
     Con timeline layout 2, los commits completados están en .hoodie/timeline/ con el nombre
@@ -43,19 +51,19 @@ def instantes(path):
     """
     tipos = ("commit", "replacecommit", "deltacommit")
     encontrados = set()
-    for nombre in os.listdir(f"{path}/.hoodie/timeline"):
+    for nombre in listar_timeline(spark, path):
         partes = nombre.split(".")
         if len(partes) == 2 and partes[1] in tipos:
             encontrados.add(partes[0].split("_")[0])
     return sorted(encontrados)
 
 
-def ultimo_commit(path):
-    return instantes(path)[-1]
+def ultimo_commit(spark, path):
+    return instantes(spark, path)[-1]
 
 
-def primer_commit(path):
-    return instantes(path)[0]
+def primer_commit(spark, path):
+    return instantes(spark, path)[0]
 
 
 def crear_sesion():
@@ -99,7 +107,7 @@ def main():
     liquidaciones.write.format("hudi") \
         .options(**opciones("liquidaciones", "liquidacion_id", "fecha")) \
         .mode("overwrite").save(ruta("silver", "liquidaciones"))
-    commit_inicial = primer_commit(ruta("silver", "liquidaciones"))
+    commit_inicial = primer_commit(spark, ruta("silver", "liquidaciones"))
     print(f"Commit inicial de silver.liquidaciones: {commit_inicial}")
     print("Filas tras la carga inicial:",
           spark.read.format("hudi").load(ruta("silver", "liquidaciones")).count())
@@ -149,7 +157,7 @@ def main():
     ahora = spark.read.format("hudi").load(ruta("silver", "liquidaciones")).count()
     print(f"Filas en el commit {commit_inicial}: {antes}")
     print(f"Filas en la versión actual: {ahora}")
-    print(f"Commit más reciente: {ultimo_commit(ruta('silver', 'liquidaciones'))}")
+    print(f"Commit más reciente: {ultimo_commit(spark, ruta('silver', 'liquidaciones'))}")
 
     print("\n[ok] Lakehouse construido. Consultas en ../05_consultas.sh")
     spark.stop()

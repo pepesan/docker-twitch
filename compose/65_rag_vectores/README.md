@@ -46,7 +46,9 @@ Los modelos se guardan fuera de `/home`, en la carpeta que indica `MODELS_ROOT` 
 | Script | Función |
 |---|---|
 | `./00_init.sh` | Prepara `volumes/`, enlaza los modelos y copia los documentos de ejemplo. Es idempotente. |
-| `./01_launch.sh` | Arranca Ollama, PostgreSQL y Qdrant, descarga `nomic-embed-text`, hace la ingesta y lanza las preguntas de demostración. |
+| `./00b_construir_imagen.sh` | Opcional. Construye en local `pepesan/rag-vectores:0.1` (el cliente RAG). Sin él, Compose usa la imagen de Docker Hub. |
+| `./00c_subir_imagen.sh` | Sube a Docker Hub la imagen local con ese nombre (requiere `docker login`). |
+| `./01_launch.sh` | Arranca Ollama, PostgreSQL y Qdrant, descarga `nomic-embed-text` y `llama3.2:1b` (generación de los sintéticos), hace la ingesta y lanza las preguntas de demostración. |
 | `./02_ps.sh` | Estado de los contenedores. |
 | `./03_logs.sh [servicio]` | Logs en vivo. Sin argumentos muestra todos los servicios. |
 | `./04_ingesta.sh [pgvector\|qdrant\|ambos]` | Genera los documentos sintéticos con el modelo local, trocea los reales (`volumes/documentos`) y los sintéticos (`volumes/sinteticos`), calcula los vectores y los guarda. Solo genera los sintéticos que faltan (los existentes se conservan; `REGENERAR=1` los vuelve a generar todos). Los vectores se recrean en cada ingesta. |

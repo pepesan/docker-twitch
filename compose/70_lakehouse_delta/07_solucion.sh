@@ -9,7 +9,7 @@ spark_sql() {
     /opt/spark/bin/spark-sql --master spark://spark-master:7077 -S "$@"
 }
 
-RUTA='delta.`/warehouse/silver/liquidaciones`'
+RUTA='delta.`s3a://lakehouse/warehouse/silver/liquidaciones`'
 ACTUALES=$(spark_sql -e "SELECT COUNT(*) FROM $RUTA;" | tail -n 1)
 VERSION_0=$(spark_sql -e "SELECT COUNT(*) FROM $RUTA VERSION AS OF 0;" | tail -n 1)
 if [ -z "$ACTUALES" ]; then

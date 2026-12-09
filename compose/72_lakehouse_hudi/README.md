@@ -53,7 +53,8 @@ El ejemplo 70 (Delta) usa Spark 4.2.0 con Java 25, porque Delta 4.4.0 es la vers
 
 ```bash
 ./00_init.sh         # crea volumes/raw y volumes/warehouse
-./01_launch.sh       # construye la imagen, levanta el cluster y construye el lakehouse
+# ./00b_construir_imagen.sh  # opcional: construye la imagen en local (si no, se descarga de Docker Hub)
+./01_launch.sh       # usa la imagen, levanta el cluster y construye el lakehouse
 ./05_consultas.sh    # consultas sobre gold y el timeline de silver
 ./20_destroy.sh      # elimina contenedores y datos
 ```

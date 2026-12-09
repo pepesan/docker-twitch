@@ -8,7 +8,7 @@ cd "$(dirname "$0")"
 
 docker compose -p data_mesh up -d --wait tributos_postgres urbanismo_mysql
 
-docker compose -p data_mesh --profile jobs run --rm --build plataforma \
+docker compose -p data_mesh --profile jobs run --rm plataforma \
   python /app/scripts/plataforma_datos.py todo
 
 echo
