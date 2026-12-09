@@ -1,13 +1,13 @@
 services:
-  # Runtime local de modelos de lenguaje. Los modelos se guardan fuera de /home
-  # (ver 00_init.sh): ./volumes/ollama es un enlace a la partición con más espacio.
+  # Runtime local de modelos de lenguaje. Los modelos se guardan en ./models (dentro de este ejemplo),
+  # montado en la ruta donde Ollama los busca dentro del contenedor (ver 00_init.sh).
   ollama:
     image: ollama/ollama:0.40.21
     container_name: runtime_ollama
     ports:
       - 11434:11434
     volumes:
-      - ./volumes/ollama:/root/.ollama
+      - ./models:/root/.ollama/models
     healthcheck:
       test: ["CMD-SHELL", "ollama list >/dev/null 2>&1"]
       interval: 5s
@@ -15,10 +15,10 @@ services:
       retries: 60
       start_period: 10s
 
-  # Interfaz de chat (Open WebUI v0.13.5) conectada al runtime por la red de Compose.
+  # Interfaz de chat (Open WebUI v0.14.0) conectada al runtime por la red de Compose.
   # Cuenta de administrador de laboratorio: admin@example.com / admin-laboratorio.
   open-webui:
-    image: ghcr.io/open-webui/open-webui:v0.13.5
+    image: ghcr.io/open-webui/open-webui:v0.14.0
     container_name: runtime_open_webui
     restart: unless-stopped
     depends_on:
@@ -33,6 +33,14 @@ services:
       WEBUI_ADMIN_NAME: Administrador
     volumes:
       - open_webui_data:/app/backend/data
+    # La primera arrancada descarga el modelo de embeddings desde Hugging Face y tarda varios minutos.
+    # Durante start_period los fallos no cuentan, así que up --wait espera a que la app responda.
+    healthcheck:
+      test: ["CMD-SHELL", "curl --silent --fail http://localhost:8080/health | grep -q '\"status\":true' || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 900s
 
 volumes:
   open_webui_data:

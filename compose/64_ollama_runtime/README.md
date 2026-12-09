@@ -1,19 +1,19 @@
 # Runtime de modelos de lenguaje con Ollama
 
-Laboratorio sobre los **runtimes** de IA generativa: el software que carga un modelo y lo sirve por una API HTTP. Aquí se usa Ollama con un modelo pequeño que corre en un portátil sin GPU.
+Laboratorio sobre los **runtimes** de IA generativa: el software que carga un modelo y lo sirve por una API HTTP. Aquí se usa Ollama con un modelo de 3.000 millones de parámetros que corre en un portátil sin GPU.
 
 ---
 
 ## Dónde se guardan los modelos
 
-Los modelos pesan gigas y no deben llenar `/home`. Por eso:
+Los modelos se guardan **dentro de este ejemplo**, en `models/` (ignorado por git). Así el ejemplo se ejecuta desde su propio directorio y no depende de discos externos.
 
-- Los modelos se guardan en `MODELS_ROOT` (por defecto `/media/pepesan/0c40c1c3-4dfe-4fa9-90e7-da72bcc3b6aa1/pepesan/lab-ia-modelos`, la partición externa con más espacio libre).
-- `./00_init.sh` crea en `volumes/ollama` un **enlace simbólico** a esa ruta, y el contenedor monta `volumes/ollama`.
-- Si la partición externa no está montada, `00_init.sh` se detiene con un mensaje de error.
-- `./20_destroy.sh` borra el contenedor y el enlace, pero **no** borra los modelos, porque son recursos reutilizables por otros ejemplos.
+- `./00_init.sh` crea `models/` si falta y comprueba que se puede escribir.
+- `./00_descargar_modelo.sh` arranca solo el servicio `ollama` con Docker Compose, comprueba con `ollama list` si el modelo ya está en `models/` y solo lo descarga si falta.
+- `./01_launch.sh` llama primero a `00_descargar_modelo.sh` y después arranca Open WebUI.
+- `./20_destroy.sh` borra los contenedores y el volumen de Open WebUI, pero **no** borra `models/`.
 
-Para usar otra ubicación: `MODELS_ROOT=/ruta/fuera/de/home ./01_launch.sh`.
+Para borrar los modelos: `rm -rf models/`.
 
 ---
 
@@ -22,7 +22,7 @@ Para usar otra ubicación: `MODELS_ROOT=/ruta/fuera/de/home ./01_launch.sh`.
 | Servicio | Función | Puerto publicado | Script de arranque |
 |---|---|---|---|
 | `ollama` | Runtime y API de modelos (imagen `ollama/ollama:0.40.21`) | `11434` | `./01_launch.sh` |
-| `open-webui` | Interfaz de chat (imagen `ghcr.io/open-webui/open-webui:v0.13.5`). Usa Ollama por la red de Compose (`http://ollama:11434`) | `3010` (web) | `./01_launch.sh` |
+| `open-webui` | Interfaz de chat (imagen `ghcr.io/open-webui/open-webui:v0.14.0`). Usa Ollama por la red de Compose (`http://ollama:11434`) | `3010` (web) | `./01_launch.sh` |
 
 ---
 
@@ -30,21 +30,22 @@ Para usar otra ubicación: `MODELS_ROOT=/ruta/fuera/de/home ./01_launch.sh`.
 
 | Script | Función |
 |---|---|
-| `./00_init.sh` | Comprueba la partición de modelos y crea el enlace `volumes/ollama`. |
-| `./01_launch.sh` | Arranca el runtime, descarga el modelo de `config/modelo.env` si falta y ejecuta una prueba. |
+| `./00_init.sh` | Crea la carpeta `models/` y comprueba que se puede escribir. |
+| `./00_descargar_modelo.sh [modelo]` | Arranca el servidor Ollama y descarga el modelo de `config/modelo.env` solo si falta. |
+| `./01_launch.sh` | Descarga el modelo si falta, arranca Open WebUI y ejecuta una prueba de generación. |
 | `./02_ps.sh` | Estado del contenedor y lista de modelos instalados. |
 | `./03_logs.sh [servicio]` | Logs en vivo. |
 | `./04_descargar_modelo.sh <modelo>` | Descarga otro modelo a la caché compartida. Ejemplo: `./04_descargar_modelo.sh qwen2.5:0.5b`. |
 | `./05_consultas.sh` | Lista los modelos, genera una respuesta y muestra los tokens por segundo. |
 | `./06_simular_carga.sh` | Tres peticiones seguidas para ver cómo el runtime las atiende. |
 | `./19_e2e.sh` | Prueba de extremo a extremo desde cero: arranque, generación, Open WebUI y destroy. Su log queda en `evidencias/`. |
-| `./20_destroy.sh` | Borra los contenedores, el volumen de Open WebUI y el enlace. Conserva los modelos. |
+| `./20_destroy.sh` | Borra los contenedores y el volumen de Open WebUI. Conserva `models/`. |
 
 ### Ficheros específicos del ejemplo
 
 | Fichero | Función |
 |---|---|
-| `config/modelo.env` | Modelo por defecto (`llama3.2:1b`, unos 1,3 GB). |
+| `config/modelo.env` | Modelo por defecto (`llama3.2:3b`). |
 | `scripts/demo_runtime.py` | Cliente de la API HTTP de Ollama (solo biblioteca estándar de Python). |
 
 ---
@@ -76,6 +77,6 @@ En el primer arranque, Open WebUI descarga de Hugging Face el modelo de embeddin
 
 - Las respuestas de un modelo de 1B pueden contener errores. Es normal en este tamaño.
 - Este laboratorio ejecuta los modelos solo en CPU, para que funcione en cualquier portátil. Cada respuesta tarda unos segundos. Las ejecuciones con GPU no forman parte de este laboratorio.
-- Versiones verificadas el 2026-12-07 en GitHub y en el registro: Ollama `0.40.21` (publicada el 2026-12-04) y Open WebUI `v0.13.5` (publicada el 2026-11-25; su aviso de seguridad recomienda actualizar a esta versión). Conviene volver a comprobarlas antes de usar el laboratorio en otra fecha.
+- Versiones verificadas el 2026-12-07 en GitHub y en el registro: Ollama `0.40.21` (publicada el 2026-12-04) y Open WebUI `v0.14.0` (publicada el 2026-12-07, según la release de GitHub; la anterior `v0.13.5` era del 2026-11-25). Conviene volver a comprobarlas antes de usar el laboratorio en otra fecha.
 - Open WebUI deja registrado en `compose.yaml` la contraseña del administrador de laboratorio. Es solo para este ejemplo y no debe usarse fuera de él.
-- Si el disco externo se desmonta, los modelos quedan inaccesibles hasta que se vuelva a montar.
+- No ejecutar a la vez este ejemplo y `66_agente_mcp` sobre la misma carpeta `models/`: dos servidores Ollama escribiendo en ella pueden corromper la descarga.

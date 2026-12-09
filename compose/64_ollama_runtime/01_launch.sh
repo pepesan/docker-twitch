@@ -1,15 +1,12 @@
 #!/bin/bash
-# Arranca el runtime, descarga el modelo si falta y ejecuta una prueba de generación
+# Prepara el almacenamiento, descarga el modelo, arranca el runtime y ejecuta una prueba de generación
 set -e
 cd "$(dirname "$0")"
 
 ./00_init.sh
-source config/modelo.env
+./00_descargar_modelo.sh
 
 docker compose -p runtime_ollama up -d --wait ollama open-webui
-
-echo "==> Descargando el modelo $MODELO (la primera vez tarda)"
-docker compose -p runtime_ollama exec -T ollama ollama pull "$MODELO"
 
 ./05_consultas.sh
 

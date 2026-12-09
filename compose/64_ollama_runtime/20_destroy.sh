@@ -1,12 +1,8 @@
 #!/bin/bash
-# Elimina el contenedor y el enlace ./volumes/ollama. Los modelos de MODELS_ROOT no se borran,
-# porque son recursos compartidos y se pueden reutilizar en otros ejemplos.
+# Elimina los contenedores y el volumen de Open WebUI. Los modelos de ./models se conservan,
+# para no volver a descargarlos en el siguiente arranque.
 set -e
 cd "$(dirname "$0")"
 
 docker compose -p runtime_ollama down -v --remove-orphans
-if [ -L ./volumes/ollama ]; then
-  rm ./volumes/ollama
-fi
-rmdir ./volumes 2>/dev/null || true
-echo "Runtime destruido. Los modelos siguen en su ubicación original (no se borran)."
+echo "Runtime destruido. Los modelos de ./models se conservan (para borrarlos: rm -rf ./models)."
