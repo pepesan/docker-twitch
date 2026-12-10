@@ -35,9 +35,9 @@ Cada dominio es dueño de sus datos y los expone solo a través de su producto (
 
 | Servicio | Perfil | Función | Puertos publicados | Script de arranque |
 |---|---|---|---|---|
-| `tributos_postgres` | Predeterminado | Dominio tributos (`tributos`) | `5437` | `./02_arrancar_dominios.sh` |
-| `urbanismo_mysql` | Predeterminado | Dominio urbanismo (`urbanismo`) | `3317` | `./02_arrancar_dominios.sh` |
-| `plataforma` | `jobs` | Validación de contratos y producto de consumo, bajo demanda | Ninguno | `./03_validar_contratos.sh`, `./04_consultas.sh` |
+| `tributos_postgres` | Predeterminado | Dominio tributos (`tributos`) | `5437` | `./01_launch.sh` |
+| `urbanismo_mysql` | Predeterminado | Dominio urbanismo (`urbanismo`) | `3317` | `./01_launch.sh` |
+| `plataforma` | `jobs` | Validación de contratos y producto de consumo, bajo demanda | Ninguno | `./02_validar_contratos.sh`, `./03_consultas.sh` |
 
 ---
 
@@ -48,14 +48,13 @@ Cada dominio es dueño de sus datos y los expone solo a través de su producto (
 | `./00_init.sh` | Crea los directorios de datos. Debe ejecutarse antes de `./01_launch.sh`. |
 | `./00b_construir_imagen.sh` | Opcional. Construye en local `pepesan/data-mesh-plataforma:0.1` (la plataforma). Sin él, Compose usa la imagen de Docker Hub. |
 | `./00c_subir_imagen.sh` | Sube a Docker Hub la imagen local con ese nombre (requiere `docker login`). |
-| `./01_launch.sh` | Orquesta el arranque: llama en orden a 02, 03 y 04. No hace nada más. |
-| `./02_arrancar_dominios.sh` | Levanta los dos dominios y espera a que estén sanos. |
-| `./03_validar_contratos.sh` | Valida los contratos contra las fuentes y escribe el catálogo. Acepta `REFERENCIA=AAAA-MM-DD`. |
-| `./04_consultas.sh` | Construye el producto de consumo y lo muestra. |
-| `./05_simular_cambio_dominio.sh` | Inserta 30 expedientes nuevos en urbanismo y regenera el producto de consumo. |
-| `./06_ps.sh` | Estado de los dominios. |
-| `./07_logs.sh [servicio]` | Logs en vivo. |
-| `./08_destroy.sh` | Elimina contenedores, volúmenes y `volumes/`. |
+| `./01_launch.sh` | Levanta los contenedores de los dos dominios y espera a que estén sanos. Nada más. |
+| `./02_validar_contratos.sh` | Valida los contratos contra las fuentes y escribe el catálogo. Acepta `REFERENCIA=AAAA-MM-DD`. |
+| `./03_consultas.sh` | Construye el producto de consumo y lo muestra. |
+| `./04_simular_cambio_dominio.sh` | Inserta 30 expedientes nuevos en urbanismo. No regenera el producto de consumo. |
+| `./05_ps.sh` | Estado de los dominios. |
+| `./06_logs.sh [servicio]` | Logs en vivo. |
+| `./20_destroy.sh` | Elimina contenedores, volúmenes y `volumes/`. |
 
 ### Ficheros específicos del ejemplo
 
@@ -83,11 +82,13 @@ Cada dominio es dueño de sus datos y los expone solo a través de su producto (
 
 ```bash
 ./00_init.sh                         # crea los directorios de datos
-./01_launch.sh                       # levanta los dominios y genera el catálogo y el producto de consumo
-./05_simular_cambio_dominio.sh       # actividad nueva en urbanismo y producto regenerado
-./03_validar_contratos.sh            # validación de contratos
-REFERENCIA=2028-01-01 ./03_validar_contratos.sh   # simula un incumplimiento del SLA de frescura
-./08_destroy.sh
+./01_launch.sh                       # levanta los contenedores de los dominios
+./02_validar_contratos.sh            # valida los contratos y escribe el catálogo
+./03_consultas.sh                    # construye y muestra el producto de consumo
+./04_simular_cambio_dominio.sh       # actividad nueva en urbanismo
+./03_consultas.sh                    # el producto de consumo con los expedientes nuevos
+REFERENCIA=2028-01-01 ./02_validar_contratos.sh   # simula un incumplimiento del SLA de frescura
+./20_destroy.sh
 ```
 
 Los resultados están en `./volumes/salida/`: `catalogo.md` y `resolucion_por_distrito.csv`.

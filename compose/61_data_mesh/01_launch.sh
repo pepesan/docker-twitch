@@ -1,21 +1,17 @@
 #!/bin/bash
-# Orquesta el arranque de la malla: levanta los dominios, valida los contratos y construye el
-# producto de consumo. Cada paso está en su propio script (02, 03 y 04); este solo los encadena.
+# Levanta solo los contenedores de los dos dominios (PostgreSQL de tributos y MySQL de urbanismo)
+# y espera a que estén sanos. Los pasos del ejemplo son scripts aparte: 02 a 06.
 set -e
 cd "$(dirname "$0")"
 
-if [ ! -d ./volumes/tributos ] || [ ! -d ./volumes/urbanismo ] || [ ! -d ./volumes/salida ]; then
+if [ ! -d ./volumes/tributos ] || [ ! -d ./volumes/urbanismo ]; then
   echo "Faltan los directorios de datos. Ejecuta antes ./00_init.sh" >&2
   exit 1
 fi
 
-./02_arrancar_dominios.sh
-./03_validar_contratos.sh
-./04_consultas.sh
+docker compose -p data_mesh up -d --wait tributos_postgres urbanismo_mysql
 
 echo
 echo "Dominios:"
 echo "  tributos (PostgreSQL):    localhost:5437  base tributos, usuario tributos"
 echo "  urbanismo (MySQL):      localhost:3317  base urbanismo, usuario etl"
-echo "Catálogo:  ./volumes/salida/catalogo.md"
-echo "Producto de consumo: ./volumes/salida/resolucion_por_distrito.csv"
