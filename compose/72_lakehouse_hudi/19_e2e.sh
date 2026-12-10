@@ -20,8 +20,7 @@ REG=$(mktemp)
 trap 'rm -f "$SALIDA" "$GOLD" "$REG"' EXIT
 
 step "Destruir restos anteriores" ./20_destroy.sh
-step "Preparar directorios" ./00_preparar_directorios.sh
-step "Generar la configuración de Garage" ./00a_configuracion_garage.sh
+step "Preparar el ejemplo (directorios y configuración de Garage)" ./00_init.sh
 step "Arrancar Garage y su UI" ./01_arrancar_garage.sh
 step "Asignar el rol del nodo" ./02_crear_nodo.sh
 step "Crear las claves de acceso" ./03_crear_claves.sh

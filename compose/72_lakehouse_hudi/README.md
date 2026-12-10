@@ -54,8 +54,7 @@ El ejemplo 70 (Delta) usa Spark 4.2.0 con Java 25, porque Delta 4.4.0 es la vers
 ## Arranque
 
 ```bash
-./00_preparar_directorios.sh         # crea volumes/raw y los directorios de Garage
-./00a_configuracion_garage.sh        # genera la configuración de Garage y de Garage UI
+./00_init.sh                # crea volumes/ y genera la configuración de Garage y de Garage UI
 # ./00b_construir_imagen.sh  # opcional: construye la imagen en local (si no, se descarga de Docker Hub)
 ./01_arrancar_garage.sh    # levanta Garage y su UI
 ./02_crear_nodo.sh         # asigna el rol de almacenamiento del nodo

@@ -1,12 +1,12 @@
 #!/bin/bash
 # Levanta Garage y Garage UI, y espera a que Garage responda. Solo arranca los contenedores:
 # el nodo, las claves y el bucket los crean ./02_crear_nodo.sh, ./03_crear_claves.sh y ./04_crear_bucket.sh.
-# Requiere ./00a_configuracion_garage.sh (la configuración de Garage debe existir como fichero).
+# Requiere ./00_init.sh (la configuración de Garage debe existir como fichero).
 set -e
 cd "$(dirname "$0")"
 
 if [ ! -f volumes/garage/garage.toml ]; then
-  echo "Falta volumes/garage/garage.toml. Ejecute antes ./00a_configuracion_garage.sh" >&2
+  echo "Falta volumes/garage/garage.toml. Ejecute antes ./00_init.sh" >&2
   exit 1
 fi
 

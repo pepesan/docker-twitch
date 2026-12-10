@@ -6,9 +6,7 @@ Ejemplo de la unidad 3 del módulo 2. Airflow orquesta un pipeline diario que ex
 
 ```bash
 cd docker/compose/74_lakehouse_airflow_s3
-./00_preparar_directorios.sh   # crea volumes/ y sus permisos
-./00a_generar_secretos_airflow.sh  # genera .env con los secretos de Airflow
-./00b_configuracion_garage.sh      # genera la configuración de Garage y de Garage UI
+./00_init.sh                # crea volumes/, genera .env con los secretos de Airflow y la configuración de Garage
 ./00c_construir_imagen.sh    # opcional: construye en local las imágenes de Airflow y Spark
 ./01_launch.sh               # levanta todo: Garage, lago, stack, espera a Airflow y muestra los servicios
 ./12_ejecutar_dag.sh 2026-04-01   # ejecuta el DAG completo para una fecha y espera a que termine

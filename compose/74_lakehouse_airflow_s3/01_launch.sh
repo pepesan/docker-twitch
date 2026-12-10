@@ -1,12 +1,12 @@
 #!/bin/bash
 # Levanta el ejemplo completo encadenando un script por paso: Garage, lago, stack, espera a Airflow y servicios.
-# Requiere ./00a y ./00b (secretos y configuración de Garage). Las imágenes propias (Airflow y Spark) se construyen con ./00c_construir_imagen.sh;
+# Requiere ./00_init.sh (secretos y configuración de Garage). Las imágenes propias (Airflow y Spark) se construyen con ./00c_construir_imagen.sh;
 # si no están en local, Compose las descarga de Docker Hub.
 set -e
 cd "$(dirname "$0")"
 
 if [ ! -f volumes/garage/garage.toml ]; then
-  echo "Falta volumes/garage/garage.toml. Ejecute antes ./00_preparar_directorios.sh, ./00a_generar_secretos_airflow.sh y ./00b_configuracion_garage.sh" >&2
+  echo "Falta volumes/garage/garage.toml. Ejecute antes ./00_init.sh" >&2
   exit 1
 fi
 

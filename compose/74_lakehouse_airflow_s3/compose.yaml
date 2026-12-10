@@ -11,8 +11,8 @@ x-airflow-common:
     AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
     AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: "airflow:admin"
     AIRFLOW__CORE__EXECUTION_API_SERVER_URL: "http://airflow-api-server:8080/execution/"
-    AIRFLOW__CORE__INTERNAL_API_SECRET_KEY: "${AIRFLOW_INTERNAL_API_SECRET_KEY:?Ejecuta ./00a_generar_secretos_airflow.sh antes}"
-    AIRFLOW__API_AUTH__JWT_SECRET: "${AIRFLOW_JWT_SECRET:?Ejecuta ./00a_generar_secretos_airflow.sh antes}"
+    AIRFLOW__CORE__INTERNAL_API_SECRET_KEY: "${AIRFLOW_INTERNAL_API_SECRET_KEY:?Ejecuta ./00_init.sh antes}"
+    AIRFLOW__API_AUTH__JWT_SECRET: "${AIRFLOW_JWT_SECRET:?Ejecuta ./00_init.sh antes}"
     AIRFLOW__SCHEDULER__MIN_FILE_PROCESS_INTERVAL: 10
     # Origen de los datos para la tarea de validación (driver de Spark en el scheduler)
     ORIGEN_JDBC_URL: "jdbc:postgresql://origen_postgres:5432/ayuntamiento"

@@ -12,4 +12,4 @@ if [ -d ./volumes ]; then
   rmdir ./volumes 2>/dev/null || true
 fi
 
-echo "Lakehouse destruido. Para empezar de cero: ./00_preparar_directorios.sh (ver el README)"
+echo "Lakehouse destruido. Para empezar de cero: ./00_init.sh (ver el README)"
