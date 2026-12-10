@@ -25,7 +25,7 @@ def listar_timeline(spark, path):
 
 def main():
     spark = SparkSession.builder.appName("consultas-hudi").getOrCreate()
-    spark.sparkContext.setLogLevel("WARN")
+    spark.sparkContext.setLogLevel("ERROR")
 
     gold = spark.read.format("hudi").load(ruta("gold", "recaudacion_mensual"))
     gold.createOrReplaceTempView("gold")

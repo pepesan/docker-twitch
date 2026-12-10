@@ -1,5 +1,5 @@
 """Solución del ejercicio de la unidad 3: compara silver.liquidaciones en el commit inicial
-con la versión actual (as.of.instant). Lo ejecuta ../07_solucion.sh."""
+con la versión actual (as.of.instant). Lo ejecuta ./12_solucion.sh."""
 
 import os
 
@@ -19,7 +19,7 @@ def listar_timeline(spark, path):
 
 def main():
     spark = SparkSession.builder.appName("solucion-hudi").getOrCreate()
-    spark.sparkContext.setLogLevel("WARN")
+    spark.sparkContext.setLogLevel("ERROR")
     commits = sorted(
         n.split(".")[0].split("_")[0] for n in listar_timeline(spark, RUTA)
         if n.split(".")[-1] in ("commit", "replacecommit", "deltacommit") and "_" in n

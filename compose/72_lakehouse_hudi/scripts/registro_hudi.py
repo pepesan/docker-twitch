@@ -10,7 +10,7 @@ RUTA = os.environ.get("RUTA_HUDI", "s3a://lakehouse/warehouse/silver/liquidacion
 
 def main():
     spark = SparkSession.builder.appName("registro-hudi").getOrCreate()
-    spark.sparkContext.setLogLevel("WARN")
+    spark.sparkContext.setLogLevel("ERROR")
     df = spark.read.format("hudi").load(RUTA)
     print("Ficheros escritos por commit (_hoodie_commit_time, _hoodie_file_name y filas)")
     (df.groupBy("_hoodie_commit_time", "_hoodie_file_name").count()
