@@ -1,0 +1,23 @@
+# Ingesta de metadatos del dominio URBANISMO (MySQL, urbanismo_mysql) hacia DataHub (REST). Datos ficticios.
+source:
+  type: mysql
+  config:
+    host_port: urbanismo_mysql:3306
+    database: urbanismo
+    username: etl
+    password: etl
+    include_views: true
+
+transformers:
+  - type: simple_add_domain
+    config:
+      domains: ["urn:li:domain:urbanismo"]
+  - type: simple_add_ownership
+    config:
+      owner_urns: ["urn:li:corpGroup:equipo-urbanismo", "urn:li:corpuser:datahub", "urn:li:corpuser:luis.urbanismo"]
+      ownership_type: DATAOWNER
+
+sink:
+  type: datahub-rest
+  config:
+    server: http://datahub-gms:8080

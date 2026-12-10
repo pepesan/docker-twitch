@@ -1,4 +1,5 @@
-# Catálogo DataHub v1.9.1 (metadatos) sobre el origen PostgreSQL del ayuntamiento (tributos).
+# Catálogo DataHub v1.9.1 (metadatos) sobre la malla de datos del ayuntamiento (ejemplo 61): dos dominios
+# (PostgreSQL tributos y MySQL urbanismo), almacenamiento S3 en Garage y su plataforma de datos.
 # Derivado del quickstart oficial de DataHub v1.9.1 (docker-compose.quickstart-profile.yml), sin perfiles,
 # actions ni AI service, con los servicios de metadatos y el frontend.
 # Secretos y versión en volumes/datahub.env (lo genera 00_init.sh); 01_launch.sh lo pasa con --env-file.
@@ -266,6 +267,8 @@ services:
       DATAHUB_APP_VERSION: v1.9.1
     hostname: datahub-frontend-react
     image: acryldata/datahub-frontend-react:v1.9.1
+    volumes:
+    - ./config/datahub/user.props:/datahub-frontend/conf/user.props:ro
     depends_on:
       datahub-system-update:
         condition: service_completed_successfully
@@ -277,15 +280,41 @@ services:
       protocol: tcp
       published: '9002'
       target: 9002
-  postgres_origen:
+  # Airflow (ETL de laboratorio): extrae, transforma y carga el resumen de liquidaciones.
+  # Interfaz en 127.0.0.1:8095 (usuario admin / airflow, solo laboratorio). El plugin de DataHub
+  # registra el DAG y su linaje en DataHub mediante la conexión datahub_rest_default.
+  airflow:
+    image: apache/airflow:3.4.0
+    container_name: dc_airflow
+    restart: unless-stopped
+    command: standalone
+    depends_on:
+      tributos_postgres:
+        condition: service_healthy
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: 'False'
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: admin:admin
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/config/passwords.json
+      AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://localhost:8080/execution/
+      AIRFLOW_CONN_TRIBUTOS_POSTGRES: postgres://tributos:tributos@tributos_postgres:5432/tributos
+      AIRFLOW_CONN_DATAHUB_REST_DEFAULT: datahub-rest://datahub-gms:8080
+      _PIP_ADDITIONAL_REQUIREMENTS: "acryl-datahub-airflow-plugin==1.9.0.1 apache-airflow-providers-postgres"
+    volumes:
+    - ./dags:/opt/airflow/dags
+    - ./config/airflow/passwords.json:/opt/airflow/config/passwords.json
+    ports:
+    - "127.0.0.1:8095:8080"
+
+  # Dominio TRIBUTOS: su propia base de datos, con el producto dp_liquidaciones (como en 61_data_mesh)
+  tributos_postgres:
     image: postgres:19.0
-    container_name: dc_postgres_origen
+    container_name: dm_tributos_postgres
     environment:
       POSTGRES_USER: tributos
       POSTGRES_PASSWORD: tributos
       POSTGRES_DB: tributos
     ports:
-    - 5476:5432
+    - 5437:5432
     volumes:
     - ./volumes/tributos:/var/lib/postgresql
     - ./config/tributos:/docker-entrypoint-initdb.d:ro
@@ -297,20 +326,115 @@ services:
       timeout: 5s
       retries: 40
       start_period: 10s
+  # Dominio URBANISMO: su propia base de datos, con el producto dp_expedientes
+  urbanismo_mysql:
+    image: mysql:8.4.13
+    container_name: dm_urbanismo_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: urbanismo
+      MYSQL_USER: etl
+      MYSQL_PASSWORD: etl
+    ports:
+    - 3317:3306
+    volumes:
+    - ./volumes/urbanismo:/var/lib/mysql
+    - ./config/urbanismo:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - mysqladmin ping -h 127.0.0.1 -uroot -p"$$MYSQL_ROOT_PASSWORD" --silent
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 20s
+  # Almacenamiento S3 (Garage): el bucket plataforma guarda el catálogo y el producto de consumo
+  garage:
+    image: dxflrs/garage:v2.6.0
+    container_name: dm_garage
+    restart: unless-stopped
+    volumes:
+    - ./volumes/garage/garage.toml:/etc/garage.toml
+    - ./volumes/garage/meta:/var/lib/garage/meta
+    - ./volumes/garage/data:/var/lib/garage/data
+  # Interfaz web de Garage, solo en localhost (sin login en el laboratorio)
+  garage-ui:
+    image: noooste/garage-ui:v0.14.0
+    container_name: dm_garage_ui
+    restart: unless-stopped
+    depends_on:
+    - garage
+    ports:
+    - "127.0.0.1:8090:8080"
+    volumes:
+    - ./volumes/garage-ui/config.yaml:/app/config.yaml:ro
+    - ./volumes/garage-ui/data:/app/data
+  # Adminer: navegador web de las bases de datos de los dos dominios (solo localhost)
+  adminer:
+    image: adminer:6.3.2
+    container_name: dm_adminer
+    restart: unless-stopped
+    depends_on:
+    - tributos_postgres
+    - urbanismo_mysql
+    ports:
+    - "127.0.0.1:8087:8080"
+  # Plataforma de datos del 61: valida contratos y construye el producto de consumo. Bajo demanda (perfil jobs).
+  plataforma:
+    profiles:
+    - jobs
+    image: pepesan/data-mesh-plataforma:0.2
+    container_name: dm_plataforma
+    depends_on:
+      tributos_postgres:
+        condition: service_healthy
+      urbanismo_mysql:
+        condition: service_healthy
+    environment:
+      TRIBUTOS_HOST: tributos_postgres
+      TRIBUTOS_PORT: 5432
+      TRIBUTOS_DB: tributos
+      TRIBUTOS_USER: tributos
+      TRIBUTOS_PASSWORD: tributos
+      URBANISMO_HOST: urbanismo_mysql
+      URBANISMO_PORT: 3306
+      URBANISMO_DB: urbanismo
+      URBANISMO_USER: etl
+      URBANISMO_PASSWORD: etl
+      REFERENCIA: ${REFERENCIA:-}
+      # Garage: las claves las crea 03_crear_claves.sh en volumes/garage/s3.env (vacías si aún no existen)
+      S3_ENDPOINT: http://garage:3900
+      S3_BUCKET: plataforma
+      S3_ACCESS_KEY: ${KEY_ID:-}
+      S3_SECRET_KEY: ${SECRET_KEY:-}
+    volumes:
+    - ./scripts:/app/scripts:ro
+    - ./data-products:/app/data-products:ro
+    - ./volumes/salida:/salida
+    command: ["python", "/app/scripts/plataforma_datos.py", "todo"]
+  # CLI de DataHub: ingesta de metadatos de los tres orígenes (PostgreSQL, MySQL y S3) y emisión de linaje.
+  # Bajo demanda (perfil jobs). Las recetas están en config/ingesta.
   ingesta:
     profiles:
     - jobs
-    build:
-      context: .
-      dockerfile: Dockerfile.ingesta
+    image: pepesan/datahub-ingesta:1.9.0.4
     container_name: dc_ingesta
     depends_on:
-      postgres_origen:
+      tributos_postgres:
+        condition: service_healthy
+      urbanismo_mysql:
         condition: service_healthy
       datahub-gms:
         condition: service_healthy
+      garage:
+        condition: service_started
+    environment:
+      # Credenciales de la clave plataforma de Garage: las lee la receta S3 con ${S3_ACCESS_KEY}
+      S3_ACCESS_KEY: ${KEY_ID:-}
+      S3_SECRET_KEY: ${SECRET_KEY:-}
     volumes:
     - ./config/ingesta:/app/config:ro
+    - ./scripts:/app/scripts:ro
     command:
     - datahub
     - ingest

@@ -1,7 +1,7 @@
-# CLI de DataHub para la ingesta de metadatos. Versión de la CLI fijada (PyPI, acryl-datahub 1.9.0.4).
+# CLI de DataHub para la ingesta de metadatos (PostgreSQL, MySQL y S3) y el SDK de linaje. Versión fijada (PyPI, acryl-datahub 1.9.0.4). graphql-core: el SDK de linaje lo necesita y no lo declara como dependencia.
 FROM python:3.12-slim
 
 RUN pip install --no-cache-dir uv==0.13.13 \
- && uv pip install --system --no-cache "acryl-datahub[postgres]==1.9.0.4"
+ && uv pip install --system --no-cache "acryl-datahub[postgres,mysql,s3]==1.9.0.4" "graphql-core==3.3.2"
 
 WORKDIR /app

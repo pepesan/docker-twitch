@@ -1,7 +1,7 @@
 #!/bin/bash
-# Muestra el esquema de una tabla tal como lo guarda DataHub (columnas y tipos).
+# Muestra el esquema de una tabla o de un CSV tal como lo guarda DataHub (columnas y tipos).
 # Busca por texto libre y se queda con el dataset cuyo nombre es exactamente la tabla.
-# Uso: ./06_ver_metadatos.sh liquidaciones
+# Uso: ./11_ver_metadatos.sh liquidaciones
 set -e
 cd "$(dirname "$0")"
 TABLA="${1:-liquidaciones}"

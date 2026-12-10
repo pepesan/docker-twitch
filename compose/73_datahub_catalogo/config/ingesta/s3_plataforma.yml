@@ -1,0 +1,32 @@
+# Ingesta de metadatos del bucket plataforma de Garage (S3) hacia DataHub (REST).
+# Solo los CSV del producto de consumo: catalogo/catalogo.md no es un formato tabular y no se ingiere.
+# Las claves vienen del entorno (ingesta del compose); Garage usa direccionamiento por ruta.
+source:
+  type: s3
+  config:
+    aws_config:
+      aws_access_key_id: "${S3_ACCESS_KEY}"
+      aws_secret_access_key: "${S3_SECRET_KEY}"
+      aws_region: garage
+      aws_endpoint_url: http://garage:3900
+      aws_advanced_config:
+        s3:
+          addressing_style: path
+    path_specs:
+      - include: "s3://plataforma/consumo/*.csv"
+    profiling:
+      enabled: false
+
+transformers:
+  - type: simple_add_domain
+    config:
+      domains: ["urn:li:domain:plataforma"]
+  - type: simple_add_ownership
+    config:
+      owner_urns: ["urn:li:corpGroup:equipo-plataforma", "urn:li:corpuser:datahub", "urn:li:corpuser:eva.plataforma"]
+      ownership_type: DATAOWNER
+
+sink:
+  type: datahub-rest
+  config:
+    server: http://datahub-gms:8080

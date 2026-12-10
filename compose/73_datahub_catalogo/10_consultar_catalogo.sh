@@ -1,5 +1,5 @@
 #!/bin/bash
-# Lista los datasets que DataHub conoce (consulta GraphQL a GMS) y cuenta cuántos hay.
+# Lista los datasets que DataHub conoce (consulta GraphQL a GMS), por plataforma, y cuenta cuántos hay.
 set -e
 cd "$(dirname "$0")"
 curl -sf http://localhost:8085/api/graphql \

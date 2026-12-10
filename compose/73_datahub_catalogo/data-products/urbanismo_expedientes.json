@@ -1,0 +1,11 @@
+{
+  "nombre": "dp_expedientes",
+  "dominio": "urbanismo",
+  "propietario": "equipo-urbanismo",
+  "descripcion": "Expedientes de licencias con fecha de solicitud y de resolución.",
+  "motor": "mysql",
+  "vista": "dp_expedientes",
+  "esquema": ["expediente_id", "contribuyente_id", "tipo_licencia", "fecha_solicitud", "fecha_resolucion", "estado"],
+  "columna_frescura": "fecha_solicitud",
+  "sla_frescura_dias": 400
+}

@@ -1,12 +1,21 @@
-# Ingesta de metadatos del origen PostgreSQL de tributos hacia DataHub (REST). Datos ficticios.
+# Ingesta de metadatos del dominio TRIBUTOS (PostgreSQL, tributos_postgres) hacia DataHub (REST). Datos ficticios.
 source:
   type: postgres
   config:
-    host_port: postgres_origen:5432
+    host_port: tributos_postgres:5432
     database: tributos
     username: tributos
     password: tributos
     include_views: true
+
+transformers:
+  - type: simple_add_domain
+    config:
+      domains: ["urn:li:domain:tributos"]
+  - type: simple_add_ownership
+    config:
+      owner_urns: ["urn:li:corpGroup:equipo-tributos", "urn:li:corpuser:datahub", "urn:li:corpuser:ana.tributos"]
+      ownership_type: DATAOWNER
 
 sink:
   type: datahub-rest
