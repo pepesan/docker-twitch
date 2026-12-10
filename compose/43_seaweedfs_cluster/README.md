@@ -20,7 +20,7 @@ cd compose/43_seaweedfs_cluster
 ./04_exec_compose.sh <servicio> [comando]   # shell dentro de un servicio (sh por defecto)
 ./05_stop_compose.sh [servicio ...] # parar (sin borrar contenedores/datos)
 ./06_start_compose.sh [servicio ...]# volver a arrancar tras un stop
-./20_destroy.sh                     # borrar TODO (contenedores + ./data + credenciales), pide confirmación
+./40_destroy.sh                     # borrar TODO (contenedores + ./data + credenciales), pide confirmación
 ```
 
 Servicios: `master1`, `master2`, `master3`, `volume1`, `volume2`,
@@ -69,10 +69,13 @@ la red de HAProxy. Lee las credenciales de `s3-config/s3.json` sin mostrarlas,
 así que el host solo necesita Docker:
 
 ```bash
-./aws.sh s3 mb s3://lago
-./aws.sh s3 cp ficheros/ventas_dia_01.csv s3://lago/raw/ventas/year=2026/ventas.csv
-./aws.sh s3 ls s3://lago/ --recursive
+./21_crear_bucket.sh                # crea el bucket lago (si no existe)
+./22_subir_csv.sh                   # sube ficheros/ventas_dia_01.csv a raw/ventas/year=2026/ventas.csv
+./23_listar_lago.sh                 # lista todos los objetos del bucket
 ```
+
+Cada script hace una sola cosa y se ejecuta en este orden. `21_crear_bucket.sh` es
+idempotente: si el bucket ya existe, no intenta crearlo de nuevo.
 
 Desde el host, el endpoint S3 es `http://localhost:8333` con las mismas
 credenciales, válido para cualquier cliente S3 (AWS CLI, boto3, rclone).

@@ -10,7 +10,7 @@ IMAGEN_AWS=amazon/aws-cli:2.43.3
 FICHERO=volumes/garage/lector.env
 
 if [ ! -f "$FICHERO" ]; then
-  echo "Falta $FICHERO. Ejecuta antes ./08_crear_lago.sh" >&2
+  echo "Falta $FICHERO. Ejecuta antes ./02_crear_lago.sh" >&2
   exit 1
 fi
 # Lee AWS_ACCESS_KEY_ID y AWS_SECRET_ACCESS_KEY de la clave 'lector' (fichero local, no versionado)

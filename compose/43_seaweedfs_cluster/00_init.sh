@@ -3,7 +3,7 @@
 # nuevas (postgres, S3, HAProxy) a partir de las plantillas *.template —
 # los ficheros reales generados NO están en git (ver .gitignore). Ejecutar
 # una vez antes del primer 01_launch_compose.sh y cada vez que se borre
-# con 20_destroy.sh.
+# con 40_destroy.sh.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -34,7 +34,7 @@ stats_password=$(ossl rand -base64 12 | tr -d '=+/')
   umask 077
   echo "POSTGRES_PASSWORD=${postgres_password}" > .env
   # Credenciales de las consolas web, guardadas para los scripts del ejemplo
-  # (p. ej. ./21_comprobar_consolas.sh)
+  # (p. ej. ./24_comprobar_consolas.sh)
   {
     echo "FILER_UI_USER=pepesan"
     echo "FILER_UI_PASSWORD=${filer_ui_password}"

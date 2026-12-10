@@ -38,7 +38,7 @@ services:
       AWS_REQUEST_CHECKSUM_CALCULATION: when_required
       AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
     env_file:
-      # Clave de acceso a Garage creada por ./08_crear_lago.sh (no versionada)
+      # Clave de acceso a Garage creada por ./02_crear_lago.sh (no versionada)
       - path: ./volumes/garage/practica.env
         required: false
     depends_on:

@@ -28,7 +28,7 @@ Las tres capas (bronze, silver y gold) son namespaces del mismo catálogo Iceber
 | `garage-ui` | (siempre) | Interfaz web de Garage (v0.14.0), sin login en el laboratorio | `127.0.0.1:8090` | `./01_launch.sh` |
 | `spark-master` | (siempre) | Master del cluster Spark standalone. Recibe las aplicaciones y muestra su estado | `8080` (UI web), `7077` (conexión de los trabajos) | `./01_launch.sh` |
 | `spark-worker` | (siempre) | Worker que ejecuta las aplicaciones. Se registra en el master | `8081` (UI web) | `./01_launch.sh` |
-| `spark` | `jobs` | Imagen con Spark 4.1.4, Java 21 y el runtime de Iceberg 1.12.0. Se ejecuta bajo demanda, envía cada tarea al master y termina | Ninguno | `./05_cargar_bronze.sh`, `./06_cargar_silver.sh`, `./07_cargar_gold.sh`, `./09_consultas.sh` |
+| `spark` | `jobs` | Imagen con Spark 4.1.4, Java 21 y el runtime de Iceberg 1.12.0. Se ejecuta bajo demanda, envía cada tarea al master y termina | Ninguno | `./04_cargar_bronze.sh`, `./06_cargar_silver.sh`, `./08_cargar_gold.sh`, `./10_consultas.sh` |
 
 Los servicios `spark-master` y `spark-worker` quedan levantados. El contenedor `spark` es efímero: cada paso lanza uno con `docker compose run`, el trabajo se ejecuta en el worker y el contenedor se elimina al terminar.
 
@@ -45,19 +45,25 @@ Los ficheros de origen se guardan en `./volumes/raw`. Las tablas Iceberg (datos 
 | `./00_init.sh` | Crea `volumes/raw` y `volumes/garage`, y genera los secretos de Garage fuera del repositorio. Es idempotente. |
 | `./00b_construir_imagen.sh` | Opcional. Construye en local `pepesan/lakehouse-iceberg-spark:4.1.4`. Sin él, Compose usa la imagen de Docker Hub. |
 | `./00c_subir_imagen.sh` | Sube a Docker Hub la imagen local con ese nombre (requiere `docker login`). |
-| `./01_launch.sh` | Levanta el sistema: Garage y Garage UI, crea el bucket y las claves (`08_crear_lago.sh`), y el master y el worker de Spark. No genera datos ni tablas. |
-| `./08_crear_lago.sh` | Configura el nodo de Garage, crea el bucket `lakehouse` y dos claves: `practica` (lectura y escritura, la usa Spark; `volumes/garage/practica.env`) y `lector` (solo lectura, la usa `aws.sh`; `volumes/garage/lector.env`). No versionadas. Es idempotente. |
-| `./02_ps.sh` | Lista las tablas del catálogo y las instantáneas de `silver.liquidaciones`. |
-| `./03_logs.sh` | Lista los ficheros del warehouse en el bucket `lakehouse` (metadatos y Parquet por tabla), con `./aws.sh`. |
-| `./aws.sh` | AWS CLI en Docker con la clave de solo lectura `lector` (`volumes/garage/lector.env`). Sirve para inspeccionar el bucket, no para modificarlo. Ejemplo: `./aws.sh s3 ls s3://lakehouse/` |
-| `./04_generar_datos.sh` | Genera los CSV de origen en `./volumes/raw` (contribuyentes, liquidaciones del día 1 y del día 2). |
-| `./05_cargar_bronze.sh` | Tarea Spark de la capa bronze: carga los CSV tal cual llegan (todo como texto). Requiere `./04_generar_datos.sh`. |
-| `./06_cargar_silver.sh` | Tarea Spark de la capa silver: tipos correctos, evolución de esquema, MERGE del día 2 y viaje en el tiempo. Requiere `./05_cargar_bronze.sh`. |
-| `./07_cargar_gold.sh` | Tarea Spark de la capa gold: recaudación mensual por distrito y canal. Requiere `./06_cargar_silver.sh`. |
-| `./09_consultas.sh` | Ejecuta `scripts/consultas_lakehouse.sql` sobre el catálogo. |
-| `./10_solucion.sh` | Solución del ejercicio de la unidad 3: busca la primera instantánea de `silver.liquidaciones` y cuenta sus filas con `VERSION AS OF`. |
-| `./19_e2e.sh` | Prueba de extremo a extremo desde cero (arranque, solución, comprobaciones y destroy). Su log queda en `evidencias/`. |
+| `./01_launch.sh` | Levanta el sistema: Garage y Garage UI, crea el bucket y las claves (`02_crear_lago.sh`), y el master y el worker de Spark. No genera datos ni tablas. |
+| `./02_crear_lago.sh` | Configura el nodo de Garage, crea el bucket `lakehouse` y dos claves: `practica` (lectura y escritura, la usa Spark; `volumes/garage/practica.env`) y `lector` (solo lectura, la usa `aws.sh`; `volumes/garage/lector.env`). No versionadas. Es idempotente. |
+| `./03_generar_datos.sh` | Genera los CSV de origen en `./volumes/raw` (contribuyentes, liquidaciones del día 1 y del día 2). |
+| `./04_cargar_bronze.sh` | Tarea Spark de la capa bronze: carga los CSV tal cual llegan (todo como texto). Requiere `./03_generar_datos.sh`. |
+| `./05_ver_bronze.sh` | Lee las tablas bronze con Spark y muestra sus filas. Garage UI no abre los Parquet. |
+| `./06_cargar_silver.sh` | Tarea Spark de la capa silver: tipos correctos, evolución de esquema, MERGE del día 2 y viaje en el tiempo. Requiere `./04_cargar_bronze.sh`. |
+| `./07_ver_silver.sh` | Lee las tablas silver con Spark y muestra sus tipos y filas. |
+| `./08_cargar_gold.sh` | Tarea Spark de la capa gold: recaudación mensual por distrito y canal. Requiere `./06_cargar_silver.sh`. |
+| `./09_ver_gold.sh` | Lee la tabla gold con Spark y muestra la recaudación mensual ordenada por mes, distrito y canal. |
+| `./10_consultas.sh` | Ejecuta `scripts/consultas_lakehouse.sql` sobre el catálogo. |
+| `./11_historial_snapshots.sh` | Lista el historial de instantáneas de `silver.liquidaciones` (una por escritura) con `spark-sql`. Sirve para copiar el `snapshot_id` del ejercicio. |
+| `./12_solucion.sh` | Solución del ejercicio de la unidad 3: busca la primera instantánea de `silver.liquidaciones` y cuenta sus filas con `VERSION AS OF`. |
+| `./13_ps.sh` | Lista las tablas del catálogo y las instantáneas de `silver.liquidaciones`. |
+| `./14_logs.sh` | Lista los ficheros del warehouse en el bucket `lakehouse` (metadatos y Parquet por tabla), con `./aws.sh`. |
+| `./15_descargar_datos_eustat.sh` | Descarga los históricos de calidad del aire de Euskadi 2024 (ver «Datos de Euskadi»). |
+| `./19_e2e.sh` | Prueba de extremo a extremo desde cero (arranque, capas, vistas, solución, comprobaciones y destroy). Su log queda en `evidencias/`. |
 | `./20_destroy.sh` | Elimina contenedores y datos (`volumes/`: Garage con el lakehouse y los ficheros de origen). La imagen queda. |
+
+Los scripts van numerados en el orden en que se ejecutan en la demostración y en el ejercicio: `00` a `12`. Los `13` a `15` son de operación o de datos complementarios.
 
 ### Ficheros específicos del ejemplo
 
@@ -76,14 +82,18 @@ Los ficheros de origen se guardan en `./volumes/raw`. Las tablas Iceberg (datos 
 ## Puesta en marcha
 
 ```bash
+./00_init.sh               # prepara volumes/ y la configuración de Garage
 ./01_launch.sh             # levanta Garage, el bucket y Spark
-./04_generar_datos.sh      # genera los CSV de origen
-./05_cargar_bronze.sh     # capa bronze
-./06_cargar_silver.sh     # capa silver
-./07_cargar_gold.sh       # capa gold
-./09_consultas.sh   # consultas sobre gold y sobre las instantáneas
-./03_logs.sh        # ficheros del warehouse en s3://lakehouse/warehouse
-./20_destroy.sh     # limpieza
+./03_generar_datos.sh      # genera los CSV de origen
+./04_cargar_bronze.sh      # capa bronze
+./05_ver_bronze.sh         # muestra la capa bronze
+./06_cargar_silver.sh      # capa silver
+./07_ver_silver.sh         # muestra la capa silver
+./08_cargar_gold.sh        # capa gold
+./09_ver_gold.sh           # muestra la capa gold
+./10_consultas.sh          # consultas sobre gold y sobre las instantáneas
+./14_logs.sh               # ficheros del warehouse en s3://lakehouse/warehouse
+./20_destroy.sh            # limpieza
 ```
 
 La primera ejecución descarga la imagen base de Spark y construye la imagen del laboratorio.
@@ -97,7 +107,7 @@ La primera ejecución descarga la imagen base de Spark y construye la imagen del
 3. **Carga incremental con MERGE:** actualiza las liquidaciones que ya existen e inserta las nuevas. Cada escritura crea una instantánea.
 4. **Viaje en el tiempo:** `VERSION AS OF` lee `silver.liquidaciones` tal como estaba antes del MERGE.
 
-Las instantáneas y los ficheros de cada tabla se ven con `./02_ps.sh` y con `scripts/consultas_lakehouse.sql`.
+Las instantáneas y los ficheros de cada tabla se ven con `./13_ps.sh` y con `scripts/consultas_lakehouse.sql` (`./10_consultas.sh`).
 
 ---
 
@@ -115,7 +125,7 @@ Las instantáneas y los ficheros de cada tabla se ven con `./02_ps.sh` y con `sc
 
 1. Con el ejemplo levantado, localice en `silver.liquidaciones.snapshots` el `snapshot_id` de la primera escritura.
 2. Cuente las filas de esa versión con `VERSION AS OF` y compárelas con las filas actuales.
-3. Solución: `./10_solucion.sh`. El `snapshot_id` cambia en cada ejecución, por eso se busca en lugar de fijarlo.
+3. Historial de instantáneas: `./11_historial_snapshots.sh`. Solución: `./12_solucion.sh`. El `snapshot_id` cambia en cada ejecución, por eso se busca en lugar de fijarlo.
 
 Resultado esperado: 300 filas en la primera versión y 320 filas actuales.
 
@@ -127,7 +137,7 @@ Resultado esperado: 300 filas en la primera versión y 320 filas actuales.
 
 - El catálogo Hadoop es de un solo escritor. Sobre S3 los renombrados de ficheros no son atómicos, así que no sirve para varios motores escribiendo a la vez; para eso se usa un catálogo REST como el del ejemplo `63`.
 - El laboratorio no incluye compactación de ficheros pequeños ni expiración de instantáneas. Con muchas cargas, `silver.liquidaciones.files` crece.
-- Si `./05_cargar_bronze.sh` se ejecuta sin haber lanzado antes `./04_generar_datos.sh`, faltan los CSV de origen en `volumes/raw` y el script lo indica sin lanzar Spark. Cada capa comprueba que la anterior exista y avisa si no.
+- Si `./04_cargar_bronze.sh` se ejecuta sin haber lanzado antes `./03_generar_datos.sh`, faltan los CSV de origen en `volumes/raw` y el script lo indica sin lanzar Spark. Cada capa comprueba que la anterior exista y avisa si no.
 - Los ejecutores de Spark necesitan la clave de Garage en su entorno. Si se cambia `volumes/garage/practica.env`, hay que recrear `spark-worker` con `docker compose -p lakehouse_iceberg up -d spark-worker`.
 - La imagen se descarga de Docker Hub (`pepesan/lakehouse-iceberg-spark:4.1.4`) en la primera ejecución. Para construirla en local: `./00b_construir_imagen.sh`.
 
@@ -141,9 +151,9 @@ Los datos oficiales de Open Data Euskadi (licencia CC BY) están en `datos/eusta
 |---|---|---|
 | `estaciones.csv`, `estaciones.json` | en el repositorio | 62 estaciones: nombre, provincia, municipio y coordenadas |
 | `index.json` | en el repositorio | índice de 186 ficheros JSON horarios, uno por estación |
-| `datos_historicos_csv.zip` (≈8 MB) | no versionado, lo baja `./11_descargar_datos_eustat.sh` | datos históricos 2024 en CSV |
-| `datos_historicos_indice_csv.zip` (≈10,7 MB) | no versionado, lo baja `./11_descargar_datos_eustat.sh` | índice de calidad del aire 2024 en CSV |
+| `datos_historicos_csv.zip` (≈8 MB) | no versionado, lo baja `./15_descargar_datos_eustat.sh` | datos históricos 2024 en CSV |
+| `datos_historicos_indice_csv.zip` (≈10,7 MB) | no versionado, lo baja `./15_descargar_datos_eustat.sh` | índice de calidad del aire 2024 en CSV |
 
-Los ZIP pesan más de 2 MB, por eso no se suben al repositorio. `./11_descargar_datos_eustat.sh` los descarga y comprueba su tamaño y su SHA-256.
+Los ZIP pesan más de 2 MB, por eso no se suben al repositorio. `./15_descargar_datos_eustat.sh` los descarga y comprueba su tamaño y su SHA-256.
 
 Fuente: https://opendata.euskadi.eus/catalogo/-/calidad-aire-en-euskadi-2024/ (comprobada el 2026-12-07).

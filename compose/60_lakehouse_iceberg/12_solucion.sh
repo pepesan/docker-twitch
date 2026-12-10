@@ -4,6 +4,7 @@
 # Usa el snapshot_id de cada ejecución: no se fija a mano porque cambia en cada arranque.
 set -e
 cd "$(dirname "$0")"
+. ./comprobar_lakehouse.sh
 
 spark_sql() {
   docker compose -p lakehouse_iceberg --profile jobs run --rm -T spark \

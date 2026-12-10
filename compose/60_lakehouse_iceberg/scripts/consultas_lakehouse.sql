@@ -1,4 +1,4 @@
--- Consultas sobre el lakehouse Iceberg. Ejecutar con ../05_consultas.sh
+-- Consultas sobre el lakehouse Iceberg. Ejecutar con ./10_consultas.sh
 
 -- Recaudación mensual por distrito y canal de pago (capa gold)
 SELECT mes, distrito, canal_pago, liquidaciones, importe_total
