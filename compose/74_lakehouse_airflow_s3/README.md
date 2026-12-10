@@ -11,14 +11,17 @@ cd docker/compose/74_lakehouse_airflow_s3
 ./01_launch.sh               # levanta todo: Garage, lago, stack, espera a Airflow y muestra los servicios
 ./12_ejecutar_dag.sh 2026-04-01   # ejecuta el DAG completo para una fecha y espera a que termine
 ./13_tarea_bronze.sh 2026-04-01    # ejecuta solo la tarea bronze
-./14_tarea_validar.sh 2026-04-01   # ejecuta solo la validación de bronze
-./15_tarea_silver.sh 2026-04-01    # ejecuta solo la tarea silver
-./16_tarea_gold.sh 2026-04-01      # ejecuta solo la tarea gold
-./17_ver_lake.sh 2026-04-01       # lista el lago y muestra los recuentos por capa
-./20_destroy.sh   # borra contenedores, volúmenes, .env y datos locales
+./15_tarea_validar.sh 2026-04-01   # ejecuta solo la validación de bronze
+./14_ver_bronze.sh 2026-04-01      # muestra el esquema y las filas de bronze para la fecha
+./16_tarea_silver.sh 2026-04-01    # ejecuta solo la tarea silver
+./17_ver_silver.sh 2026-04-01      # muestra el esquema y las filas de silver para la fecha
+./18_tarea_gold.sh 2026-04-01      # ejecuta solo la tarea gold
+./19_ver_gold.sh 2026-04-01        # muestra el esquema y las filas de gold para la fecha
+./20_ver_lake.sh 2026-04-01       # lista el lago y muestra los recuentos por capa
+./22_destroy.sh   # borra contenedores, volúmenes, .env y datos locales
 ```
 
-`19_e2e.sh` encadena todo lo anterior desde cero y comprueba los recuentos, la segunda ejecución (sin duplicados) y la destrucción final.
+`21_e2e.sh` encadena todo lo anterior desde cero y comprueba los recuentos, la segunda ejecución (sin duplicados) y la destrucción final.
 
 ## Arquitectura
 
@@ -86,5 +89,5 @@ Las capas están particionadas por `fecha` con `partitionOverwriteMode=dynamic`,
 - **`s3.env` debe ser legible por el usuario `airflow` del contenedor** (uid 50000). `04_crear_claves.sh` aplica `chmod 644`; es una clave de laboratorio dentro de `volumes/`.
 - **El `spark-submit` corre desde el scheduler de Airflow** (modo cliente). Hace falta montar `config/spark-defaults.conf` también en los servicios de Airflow, si no el driver usa el endpoint de AWS y Garage responde `403`.
 - **El seed tiene 240 filas repartidas en dos fechas** (2026-04-01 y 2026-04-02): cada ejecución trae 120.
-- **Los recuentos de `17_ver_lake.sh` salen con `2>/dev/null`**: si una consulta Spark falla, la salida queda vacía en lugar de mostrar el error. Para ver el error, `./10_logs.sh airflow-scheduler`.
-- **Destruir al fallar:** `19_e2e.sh` ejecuta `20_destroy.sh` si algún paso falla, así que el entorno no queda levantado tras un error del e2e.
+- **Los recuentos de `20_ver_lake.sh` salen con `2>/dev/null`**: si una consulta Spark falla, la salida queda vacía en lugar de mostrar el error. Para ver el error, `./10_logs.sh airflow-scheduler`.
+- **Destruir al fallar:** `21_e2e.sh` ejecuta `22_destroy.sh` si algún paso falla, así que el entorno no queda levantado tras un error del e2e.

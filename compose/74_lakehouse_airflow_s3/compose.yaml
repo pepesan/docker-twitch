@@ -15,6 +15,8 @@ x-airflow-common:
     AIRFLOW__API_AUTH__JWT_SECRET: "${AIRFLOW_JWT_SECRET:?Ejecuta ./00_init.sh antes}"
     AIRFLOW__SCHEDULER__MIN_FILE_PROCESS_INTERVAL: 10
     # Origen de los datos para la tarea de validación (driver de Spark en el scheduler)
+    # Conexión spark_default para SparkSubmitOperator (tarea gold): el master del cluster
+    AIRFLOW_CONN_SPARK_DEFAULT: "spark://spark-master:7077"
     ORIGEN_JDBC_URL: "jdbc:postgresql://origen_postgres:5432/ayuntamiento"
     ORIGEN_USUARIO: origen
     ORIGEN_CLAVE: origen

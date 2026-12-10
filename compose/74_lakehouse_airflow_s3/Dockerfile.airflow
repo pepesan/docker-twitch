@@ -21,3 +21,6 @@ RUN echo "b914f940d45e3a661e9faab38b0091f432b65c27  /opt/spark/jars/postgresql-4
  && chmod 644 /opt/spark/jars/*.jar
 
 USER airflow
+# Proveedor de Spark para SparkSubmitOperator (tarea gold). Versión fijada en el constraints oficial de Airflow 3.4.0
+RUN python3 -m uv pip install --no-cache "apache-airflow-providers-apache-spark==6.3.4" \
+    --constraint https://raw.githubusercontent.com/apache/airflow/constraints-3.4.0/constraints-3.13.txt

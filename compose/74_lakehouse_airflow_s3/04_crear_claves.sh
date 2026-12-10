@@ -22,6 +22,6 @@ fi
 umask 077
 printf 'KEY_ID=%s\nSECRET_KEY=%s\n' "$KEY_ID" "$SECRET_KEY" > "$FICHERO"
 # El usuario airflow del contenedor (uid 50000) debe poder leerlo al hacer source en el spark-submit.
-# Es una clave de laboratorio, en volumes/ (no versionado) y se borra con 20_destroy.sh.
+# Es una clave de laboratorio, en volumes/ (no versionado) y se borra con 22_destroy.sh.
 chmod 644 "$FICHERO"
 echo "Clave lakehouse creada. Credenciales en $FICHERO (no versionado). Siguiente paso: ./05_crear_bucket.sh"
