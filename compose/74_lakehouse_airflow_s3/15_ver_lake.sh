@@ -1,6 +1,6 @@
 #!/bin/bash
 # Lista los objetos del lago y compara recuentos del origen y de cada capa.
-# Uso: ./10_ver_lake.sh [AAAA-MM-DD]
+# Uso: ./15_ver_lake.sh [AAAA-MM-DD]
 cd "$(dirname "$0")"
 FECHA=${1:-2026-04-01}
 echo "==> Objetos en s3://lakehouse"

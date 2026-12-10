@@ -20,7 +20,9 @@ REG=$(mktemp)
 trap 'rm -f "$SALIDA" "$GOLD" "$REG"' EXIT
 
 step "Destruir restos anteriores" ./20_destroy.sh
-step "Arrancar el sistema (Garage, bucket y Spark)" ./01_launch.sh
+step "Arrancar Garage y su UI" ./01_arrancar_garage.sh
+step "Crear el bucket lakehouse y las claves" ./02_crear_lago.sh
+step "Arrancar el cluster Spark (master y worker)" ./03_arrancar_spark.sh
 step "Generar los ficheros de origen" ./04_generar_datos.sh
 step "Capa bronze (tarea Spark)" ./05_cargar_bronze.sh
 step "Ver la capa bronze" ./06_ver_bronze.sh

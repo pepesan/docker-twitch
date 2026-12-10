@@ -19,4 +19,4 @@ if [ ! -f volumes/garage/garage.toml ]; then
   chmod 600 volumes/garage-ui/config.yaml
   echo "Creados volumes/garage/garage.toml y volumes/garage-ui/config.yaml (secretos aleatorios)"
 fi
-echo "Listo. Directorios en ./volumes/ (raw, garage, garage-ui). Siguiente paso: ./01_launch.sh"
+echo "Listo. Directorios en ./volumes/ (raw, garage, garage-ui). Siguiente paso: ./01_arrancar_garage.sh"

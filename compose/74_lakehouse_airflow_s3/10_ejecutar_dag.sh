@@ -1,6 +1,6 @@
 #!/bin/bash
 # Lanza una ejecución manual del DAG para una fecha (por defecto 2026-04-01) y espera a que termine.
-# Uso: ./05_ejecutar_dag.sh [AAAA-MM-DD]
+# Uso: ./10_ejecutar_dag.sh [AAAA-MM-DD]
 set -e
 cd "$(dirname "$0")"
 

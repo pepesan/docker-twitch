@@ -28,11 +28,11 @@ Las consultas registran una vista temporal a partir de esa ruta, igual que con u
 
 | Servicio | Perfil | Función | Puertos publicados | Script de arranque |
 |---|---|---|---|---|
-| `spark-master` | (siempre) | Master del cluster Spark standalone. Recibe las aplicaciones y muestra su estado | `8080` (UI web), `7077` (conexión de los trabajos) | `./01_launch.sh` |
-| `spark-worker` | (siempre) | Worker que ejecuta las aplicaciones. Se registra en el master | `8081` (UI web) | `./01_launch.sh` |
+| `spark-master` | (siempre) | Master del cluster Spark standalone. Recibe las aplicaciones y muestra su estado | `8080` (UI web), `7077` (conexión de los trabajos) | `./03_arrancar_spark.sh` |
+| `spark-worker` | (siempre) | Worker que ejecuta las aplicaciones. Se registra en el master | `8081` (UI web) | `./03_arrancar_spark.sh` |
 | `spark` | `jobs` | Contenedor efímero con `spark-submit` y `pyspark`. Se lanza con `run --rm` para cada trabajo | ninguno | `./04_generar_datos.sh`, `./05_cargar_bronze.sh`, `./06_ver_bronze.sh`, `./07_cargar_silver.sh`, `./08_ver_silver.sh`, `./09_cargar_gold.sh`, `./10_ver_gold.sh`, `./11_consultas.sh`, `./12_solucion.sh` |
-| `garage` | (siempre) | Almacenamiento S3 (Garage v2.6.0). Guarda el bucket `lakehouse` con las tablas Hudi | `3910` (API S3) | `./01_launch.sh` |
-| `garage-ui` | (siempre) | Interfaz web de Garage (v0.14.0), sin login en el laboratorio | `127.0.0.1:8093` | `./01_launch.sh` |
+| `garage` | (siempre) | Almacenamiento S3 (Garage v2.6.0). Guarda el bucket `lakehouse` con las tablas Hudi | `3910` (API S3) | `./01_arrancar_garage.sh` |
+| `garage-ui` | (siempre) | Interfaz web de Garage (v0.14.0), sin login en el laboratorio | `127.0.0.1:8093` | `./01_arrancar_garage.sh` |
 
 La UI del master (http://localhost:8080) muestra en **Running Applications** las aplicaciones en marcha y en **Completed Applications** las terminadas. La del worker está en http://localhost:8081.
 
@@ -56,7 +56,9 @@ El ejemplo 70 (Delta) usa Spark 4.2.0 con Java 25, porque Delta 4.4.0 es la vers
 ```bash
 ./00_init.sh         # crea volumes/raw y la configuración de Garage (volumes/garage)
 # ./00b_construir_imagen.sh  # opcional: construye la imagen en local (si no, se descarga de Docker Hub)
-./01_launch.sh       # levanta Garage (bucket y claves) y el cluster Spark
+./01_arrancar_garage.sh    # levanta Garage y su UI
+./02_crear_lago.sh         # crea el bucket lakehouse y las claves de acceso
+./03_arrancar_spark.sh     # levanta el master y el worker de Spark
 ./04_generar_datos.sh      # genera los CSV de origen en volumes/raw
 ./05_cargar_bronze.sh      # carga la capa bronze (tarea Spark)
 ./06_ver_bronze.sh         # muestra la capa bronze (Parquet no visible en Garage UI)
@@ -70,8 +72,7 @@ El ejemplo 70 (Delta) usa Spark 4.2.0 con Java 25, porque Delta 4.4.0 es la vers
 ./20_destroy.sh      # elimina contenedores y datos
 ```
 
-Cada paso lo ejecuta un script propio. `01_launch.sh` levanta el sistema (Garage con el bucket `lakehouse` y sus claves, y el cluster Spark). `04_generar_datos.sh` crea los CSV de origen. Los scripts `05`, `07` y `09` cargan cada capa en s3://lakehouse/warehouse, en este orden, y `06`, `08` y `10` la muestran por pantalla porque el Parquet y los ficheros de Hudi no se pueden abrir desde Garage UI:
-este orden:
+Cada paso lo ejecuta un script propio. `01_arrancar_garage.sh` levanta Garage, `02_crear_lago.sh` crea el bucket `lakehouse` con sus claves y `03_arrancar_spark.sh` levanta el cluster Spark. `04_generar_datos.sh` crea los CSV de origen. Los scripts `05`, `07` y `09` cargan cada capa en s3://lakehouse/warehouse, en este orden, y `06`, `08` y `10` la muestran por pantalla porque el Parquet y los ficheros de Hudi no se pueden abrir desde Garage UI:
 
 1. **Bronze**: los ficheros CSV tal cual llegan, con todas las columnas como texto, en Parquet.
 2. **Silver, carga inicial** (día 1): tipos correctos y una tabla Hudi con `liquidacion_id` como clave de registro. Es el primer commit del timeline.
@@ -109,5 +110,5 @@ Arranca el lakehouse desde cero, comprueba que el master y el worker responden, 
 
 ## Problemas conocidos
 
-- Si los puertos `7077`, `8080` u `8081` están ocupados por otro proyecto, `01_launch.sh` falla al levantar el master o el worker. Hay que parar ese proyecto antes.
+- Si los puertos `7077`, `8080` u `8081` están ocupados por otro proyecto, `03_arrancar_spark.sh` falla al levantar el master o el worker. Hay que parar ese proyecto antes.
 - `volumes/` es un directorio de datos del contenedor. Si se borra a mano, los ficheros pueden seguir siendo de root; usar `./20_destroy.sh`.

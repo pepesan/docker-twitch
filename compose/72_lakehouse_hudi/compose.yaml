@@ -1,6 +1,6 @@
 services:
   # Almacenamiento S3 compatible (Garage). Las tablas Hudi viven en el bucket lakehouse.
-  # Siempre levantado (./01_launch.sh).
+  # Siempre levantado (./01_arrancar_garage.sh).
   garage:
     image: dxflrs/garage:v2.6.0
     container_name: lakehouse_hudi_garage
@@ -52,7 +52,7 @@ services:
       - ./config/log4j2.properties:/opt/spark/conf/log4j2.properties:ro
 
   # Spark standalone: el master muestra en su UI (8080) las aplicaciones en marcha.
-  # Siempre levantado (./01_launch.sh). Los trabajos del perfil "jobs" se envían a él.
+  # Siempre levantado (./03_arrancar_spark.sh). Los trabajos del perfil "jobs" se envían a él.
   spark-master:
     image: pepesan/lakehouse-hudi-spark:4.1.4
     container_name: hudi_spark_master
