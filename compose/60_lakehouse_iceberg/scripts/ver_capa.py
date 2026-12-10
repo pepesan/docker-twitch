@@ -37,7 +37,7 @@ def main():
     tablas, filas = CAPAS[capa]
 
     spark = crear_sesion()
-    spark.sparkContext.setLogLevel("WARN")
+    spark.sparkContext.setLogLevel("ERROR")
     print(f"=== Capa {capa}")
     for tabla in tablas:
         df = spark.table(f"lh.{capa}.{tabla}")

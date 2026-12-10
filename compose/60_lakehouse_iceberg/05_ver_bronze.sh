@@ -6,4 +6,4 @@ cd "$(dirname "$0")"
 . ./comprobar_lakehouse.sh
 
 docker compose -p lakehouse_iceberg --profile jobs run --rm spark \
-  /opt/spark/bin/spark-submit --master spark://spark-master:7077 /app/scripts/ver_capa.py bronze
+  /opt/spark/bin/spark-submit --master spark://spark-master:7077 /app/scripts/ver_capa.py bronze 2> >(grep -v -E 'incubator|sun.security.action|SLF4J|Unable to|Setting default log level|To adjust logging level|^Time taken|^ Container ' >&2)

@@ -126,7 +126,7 @@ def capa_gold(spark):
         CREATE OR REPLACE TABLE lh.gold.recaudacion_mensual USING iceberg AS
         SELECT date_format(l.fecha, 'yyyy-MM') AS mes,
                c.distrito,
-               COALESCE(l.canal_pago, 'sin_canal') AS canal_pago,
+               COALESCE(l.canal_pago, 'no_informado') AS canal_pago,
                COUNT(*) AS liquidaciones,
                SUM(l.importe) AS importe_total
         FROM lh.silver.liquidaciones l
@@ -143,7 +143,7 @@ def main():
     capa = sys.argv[1]
 
     spark = crear_sesion()
-    spark.sparkContext.setLogLevel("WARN")
+    spark.sparkContext.setLogLevel("ERROR")
     {"bronze": capa_bronze, "silver": capa_silver, "gold": capa_gold}[capa](spark)
     print(f"\n[ok] Capa {capa} construida.")
     spark.stop()

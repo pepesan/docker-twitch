@@ -7,5 +7,6 @@ cd "$(dirname "$0")"
 . ./comprobar_lakehouse.sh
 
 docker compose -p lakehouse_iceberg --profile jobs run --rm spark \
-  /opt/spark/bin/spark-sql --master spark://spark-master:7077 --hiveconf hive.cli.print.header=true -e \
-  "SELECT snapshot_id, committed_at, operation FROM lh.silver.liquidaciones.snapshots ORDER BY committed_at;"
+  /opt/spark/bin/spark-sql --master spark://spark-master:7077 -S --hiveconf hive.cli.print.header=true -e \
+  "SELECT snapshot_id, committed_at, operation FROM lh.silver.liquidaciones.snapshots ORDER BY committed_at;" \
+  2> >(grep -v -E 'incubator|sun.security.action|SLF4J|^Time taken|^ Container ' >&2)
