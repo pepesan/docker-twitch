@@ -41,11 +41,45 @@ services:
       retries: 40
       start_period: 20s
 
+  # Almacenamiento S3 (Garage): el bucket plataforma guarda el catálogo y el producto de consumo
+  garage:
+    image: dxflrs/garage:v2.6.0
+    container_name: dm_garage
+    restart: unless-stopped
+    volumes:
+      - ./volumes/garage/garage.toml:/etc/garage.toml
+      - ./volumes/garage/meta:/var/lib/garage/meta
+      - ./volumes/garage/data:/var/lib/garage/data
+
+  # Interfaz web de Garage, solo en localhost (sin login en el laboratorio)
+  garage-ui:
+    image: noooste/garage-ui:v0.14.0
+    container_name: dm_garage_ui
+    restart: unless-stopped
+    depends_on:
+      - garage
+    ports:
+      - "127.0.0.1:8090:8080"
+    volumes:
+      - ./volumes/garage-ui/config.yaml:/app/config.yaml:ro
+      - ./volumes/garage-ui/data:/app/data
+
+  # Adminer: navegador web de las bases de datos de los dos dominios (solo localhost)
+  adminer:
+    image: adminer:6.3.2
+    container_name: dm_adminer
+    restart: unless-stopped
+    depends_on:
+      - tributos_postgres
+      - urbanismo_mysql
+    ports:
+      - "127.0.0.1:8087:8080"
+
   # Plataforma de datos: valida contratos y construye el producto de consumo.
   # Se ejecuta bajo demanda con el perfil "jobs".
   plataforma:
     profiles: ["jobs"]
-    image: pepesan/data-mesh-plataforma:0.1
+    image: pepesan/data-mesh-plataforma:0.2
     container_name: dm_plataforma
     depends_on:
       tributos_postgres:
@@ -64,6 +98,11 @@ services:
       URBANISMO_USER: etl
       URBANISMO_PASSWORD: etl
       REFERENCIA: ${REFERENCIA:-}
+      # Garage: las claves las crea 03_crear_claves.sh en volumes/garage/s3.env (vacías si aún no existen)
+      S3_ENDPOINT: http://garage:3900
+      S3_BUCKET: plataforma
+      S3_ACCESS_KEY: ${KEY_ID:-}
+      S3_SECRET_KEY: ${SECRET_KEY:-}
     volumes:
       - ./scripts:/app/scripts:ro
       - ./data-products:/app/data-products:ro

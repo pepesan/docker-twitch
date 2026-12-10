@@ -6,10 +6,12 @@ JSON en data-products/. La plataforma:
   2. genera un catálogo con el resultado de la validación,
   3. consume los productos de dos dominios y produce un producto de consumo
      (días medios de resolución de licencias por distrito), cruzando tributos con urbanismo.
+  4. publica el catálogo y el producto de consumo en el bucket S3 "plataforma" de Garage.
 
 Uso: plataforma_datos.py [validar|consumir|todo]
 Variables: <DOMINIO>_HOST/_PORT/_DB/_USER/_PASSWORD para cada dominio, y REFERENCIA (AAAA-MM-DD)
-para fijar la fecha de referencia del SLA (por defecto, hoy).
+para fijar la fecha de referencia del SLA (por defecto, hoy). Para publicar en S3: S3_ENDPOINT,
+S3_BUCKET, S3_ACCESS_KEY y S3_SECRET_KEY.
 """
 
 import csv
@@ -20,8 +22,10 @@ import os
 import sys
 from collections import defaultdict
 
+import boto3
 import psycopg
 import pymysql
+from botocore.config import Config
 
 CONTRATOS = os.environ.get("CONTRATOS_DIR", "/app/data-products")
 SALIDA = os.environ.get("SALIDA_DIR", "/salida")
@@ -92,6 +96,23 @@ def validar_contrato(contrato):
     return resultado
 
 
+def publicar_s3(ruta_local, clave):
+    """Sube un fichero del producto al bucket S3 de Garage. Sin S3_ENDPOINT no publica nada."""
+    endpoint = os.environ.get("S3_ENDPOINT")
+    if not endpoint:
+        print(f"[aviso] sin S3_ENDPOINT, no se publica {clave}")
+        return
+    if not os.environ.get("S3_ACCESS_KEY") or not os.environ.get("S3_SECRET_KEY"):
+        sys.exit("Faltan las claves S3: ejecuta antes ./03_crear_claves.sh")
+    bucket = env("S3_BUCKET")
+    s3 = boto3.client("s3", endpoint_url=endpoint, region_name="garage",
+                      aws_access_key_id=os.environ["S3_ACCESS_KEY"],
+                      aws_secret_access_key=os.environ["S3_SECRET_KEY"],
+                      config=Config(s3={"addressing_style": "path"}))
+    s3.upload_file(ruta_local, bucket, clave)
+    print(f"[ok] s3://{bucket}/{clave}")
+
+
 def escribir_catalogo(validaciones):
     os.makedirs(SALIDA, exist_ok=True)
     ruta = os.path.join(SALIDA, "catalogo.md")
@@ -111,6 +132,7 @@ def escribir_catalogo(validaciones):
     with open(ruta, "w", encoding="utf-8") as f:
         f.write("\n".join(lineas) + "\n")
     print(f"[ok] catálogo: {ruta}")
+    publicar_s3(ruta, "catalogo/catalogo.md")
 
 
 def producto_consumo():
@@ -156,6 +178,7 @@ def producto_consumo():
     for fila in filas:
         print(f"{fila['distrito']:<10}{fila['expedientes_resueltos']:>13}{fila['dias_medios_resolucion']:>14}")
     print(f"[ok] {ruta}")
+    publicar_s3(ruta, "consumo/resolucion_por_distrito.csv")
 
 
 def cargar_contratos():
