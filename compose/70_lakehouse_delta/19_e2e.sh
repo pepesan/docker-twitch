@@ -21,23 +21,29 @@ OPT=$(mktemp)
 trap 'rm -f "$SALIDA" "$GOLD" "$REG" "$OPT"' EXIT
 
 step "Destruir restos anteriores" ./20_destroy.sh
-step "Arrancar el sistema (Garage, bucket y Spark)" ./01_launch.sh
+step "Preparar la configuración" ./00_init.sh
+step "Arrancar Garage" ./01_arrancar_garage.sh
+step "Crear el lago (bucket y claves)" ./02_crear_lago.sh
+step "Arrancar Spark (master y worker)" ./03_arrancar_spark.sh
 step "Generar los ficheros de origen" ./04_generar_datos.sh
 step "Capa bronze (tarea Spark)" ./05_cargar_bronze.sh
-step "Capa silver (tarea Spark)" ./06_cargar_silver.sh
-step "Capa gold (tarea Spark)" ./07_cargar_gold.sh
+step "Ver la capa bronze" ./06_ver_bronze.sh
+step "Capa silver (tarea Spark)" ./07_cargar_silver.sh
+step "Ver la capa silver" ./08_ver_silver.sh
+step "Capa gold (tarea Spark)" ./09_cargar_gold.sh
+step "Ver la capa gold" ./10_ver_gold.sh
 check "Spark master responde" curl -sf -o /dev/null http://localhost:8090/
 check "Spark worker responde" curl -sf -o /dev/null http://localhost:8091/
-step "Solución del ejercicio (viaje en el tiempo)" sh -c "./10_solucion.sh | tee '$SALIDA'"
+step "Solución del ejercicio (viaje en el tiempo)" sh -c "./12_solucion.sh | tee '$SALIDA'"
 check "Filas actuales de silver.liquidaciones" grep -q "Filas actuales: 320" "$SALIDA"
 check "Filas de la primera versión" grep -q "Filas en la primera versión: 300" "$SALIDA"
-step "Consultas sobre gold e historial" sh -c "./09_consultas.sh 2>&1 | tee '$GOLD'"
-check "Gold: 20 filas de recaudación mensual" grep -q "Fetched 20 row(s)" "$GOLD"
+step "Consultas sobre gold e historial" sh -c "./11_consultas.sh 2>&1 | tee '$GOLD'"
+check "Gold: 20 filas de recaudación mensual" sh -c "[ \$(grep -c '^2025-' '$GOLD') -eq 20 ]"
 check "Historial con MERGE (operación registrada)" grep -q "MERGE" "$GOLD"
-step "Registro de transacciones: acciones de la última versión" sh -c "./11_registro_delta.sh | tee '$REG'"
+step "Registro de transacciones: acciones de la última versión" sh -c "./13_registro_delta.sh | tee '$REG'"
 check "Registro con ficheros que entran (add)" grep -q "^add" "$REG"
 check "Registro con ficheros que salen (remove)" grep -q "^remove" "$REG"
-step "Compactación con OPTIMIZE" sh -c "./12_optimizar.sh | tee '$OPT'"
+step "Compactación con OPTIMIZE" sh -c "./14_optimizar.sh | tee '$OPT'"
 check "OPTIMIZE reduce el número de ficheros activos" sh -c "awk -F': ' '/antes/{a=\$2} /después/{d=\$2} END{exit !(d+0 < a+0)}' '$OPT'"
 step "Destruir el ejemplo" ./20_destroy.sh
 

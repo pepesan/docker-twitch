@@ -2,9 +2,10 @@
 # Muestra el registro de transacciones de silver.liquidaciones (_delta_log) y las acciones de una versión:
 #   add    = fichero Parquet que entra en la tabla en esa versión
 #   remove = fichero Parquet que sale de la tabla (lo sustituye una versión posterior)
-# Uso: ./11_registro_delta.sh [versión]    (sin argumento, la última versión)
+# Uso: ./13_registro_delta.sh [versión]    (sin argumento, la última versión)
 set -e
 cd "$(dirname "$0")"
+. ./comprobar_lakehouse.sh
 
 TABLA=warehouse/silver/liquidaciones
 

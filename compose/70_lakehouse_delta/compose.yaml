@@ -1,6 +1,6 @@
 services:
   # Almacenamiento S3 compatible (Garage). Las tablas Delta viven en el bucket lakehouse.
-  # Siempre levantado (./01_launch.sh).
+  # Siempre levantado (./01_arrancar_garage.sh).
   garage:
     image: dxflrs/garage:v2.6.0
     container_name: lakehouse_delta_garage
@@ -38,7 +38,7 @@ services:
       AWS_REQUEST_CHECKSUM_CALCULATION: when_required
       AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
     env_file:
-      # Clave de acceso a Garage creada por ./08_crear_lago.sh (no versionada)
+      # Clave de acceso a Garage creada por ./02_crear_lago.sh (no versionada)
       - path: ./volumes/garage/practica.env
         required: false
     depends_on:
@@ -49,9 +49,10 @@ services:
       - ./volumes/raw:/raw
       - ./scripts:/app/scripts:ro
       - ./config/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+      - ./config/log4j2.properties:/opt/spark/conf/log4j2.properties:ro
 
   # Spark standalone: el master muestra en su UI (8090) las aplicaciones en marcha.
-  # Siempre levantado (./01_launch.sh). Los trabajos del perfil "jobs" se envían a él.
+  # Siempre levantado (./03_arrancar_spark.sh). Los trabajos del perfil "jobs" se envían a él.
   spark-master:
     image: pepesan/lakehouse-delta-spark:4.2.0
     container_name: delta_spark_master

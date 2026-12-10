@@ -4,7 +4,7 @@
 #   - lector: solo lectura. La usa ./aws.sh para inspeccionar el bucket sin poder modificarlo.
 # Las credenciales se guardan en volumes/garage/ (permisos 600, no versionado) con los nombres
 # que lee el entorno de AWS CLI y de Spark (AWS_ACCESS_KEY_ID y AWS_SECRET_ACCESS_KEY).
-# Es idempotente. Requiere Garage levantado (lo hace ./01_launch.sh).
+# Es idempotente. Requiere Garage levantado (./01_arrancar_garage.sh).
 set -e
 cd "$(dirname "$0")"
 

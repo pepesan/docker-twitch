@@ -55,8 +55,19 @@ def capa_bronze(spark):
         print(f"bronze.{nombre}: {leer_delta(spark, 'bronze', nombre).count()} filas")
 
 
+def borrar_ruta(spark, ruta_s3):
+    """Borra una tabla por su ruta. Así la carga inicial de silver vuelve a ser la versión 0 aunque se repita."""
+    jvm = spark.sparkContext._jvm
+    path = jvm.org.apache.hadoop.fs.Path(ruta_s3)
+    fs = path.getFileSystem(spark.sparkContext._jsc.hadoopConfiguration())
+    if fs.exists(path):
+        fs.delete(path, True)
+
+
 def capa_silver(spark):
     paso("2. Silver: tipos correctos y carga inicial (versión 0)")
+    borrar_ruta(spark, ruta("silver", "contribuyentes"))
+    borrar_ruta(spark, ruta("silver", "liquidaciones"))
     for nombre in ("contribuyentes", "liquidaciones_dia1"):
         leer_delta(spark, "bronze", nombre).createOrReplaceTempView(f"bronze_{nombre}")
     spark.sql("""
@@ -115,7 +126,7 @@ def capa_gold(spark):
     spark.sql("""
         SELECT date_format(l.fecha, 'yyyy-MM') AS mes,
                c.distrito,
-               COALESCE(l.canal_pago, 'sin_canal') AS canal_pago,
+               COALESCE(l.canal_pago, 'no_informado') AS canal_pago,
                COUNT(*) AS liquidaciones,
                SUM(l.importe) AS importe_total
         FROM silver_liquidaciones l
@@ -132,7 +143,7 @@ def main():
     capa = sys.argv[1]
 
     spark = crear_sesion()
-    spark.sparkContext.setLogLevel("WARN")
+    spark.sparkContext.setLogLevel("ERROR")
     {"bronze": capa_bronze, "silver": capa_silver, "gold": capa_gold}[capa](spark)
     print(f"\n[ok] Capa {capa} construida.")
     spark.stop()

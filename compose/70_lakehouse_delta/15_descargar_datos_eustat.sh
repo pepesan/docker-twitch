@@ -1,7 +1,7 @@
 #!/bin/bash
 # Descarga los históricos de calidad del aire de Euskadi 2024 (Open Data Euskadi, licencia CC BY).
 # Los ficheros pesan más de 2 MB y no se versionan: quedan en datos/eustat-calidad-aire-2024/descargas/.
-# Cada fichero se verifica con su tamaño y su SHA-256. Uso: ./13_descargar_datos_eustat.sh
+# Cada fichero se verifica con su tamaño y su SHA-256. Uso: ./15_descargar_datos_eustat.sh
 set -euo pipefail
 cd "$(dirname "$0")"
 

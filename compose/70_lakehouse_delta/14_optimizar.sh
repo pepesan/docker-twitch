@@ -4,13 +4,14 @@
 # cargas pequeñas, una por cada resto de liquidacion_id % 3, y muestra los ficheros activos antes y después.
 set -e
 cd "$(dirname "$0")"
+. ./comprobar_lakehouse.sh
 
 DEMO='delta.`s3a://lakehouse/warehouse/demo/liquidaciones_pequenas`'
 SILVER='delta.`s3a://lakehouse/warehouse/silver/liquidaciones`'
 
 spark_sql() {
   docker compose -p lakehouse_delta --profile jobs run --rm -T spark \
-    /opt/spark/bin/spark-sql --master spark://spark-master:7077 "$@"
+    /opt/spark/bin/spark-sql --master spark://spark-master:7077 -S "$@" 2> >(grep -v -E 'incubator|sun.security.action|SLF4J' >&2)
 }
 
 # numFiles de DESCRIBE DETAIL: es la décima columna de la fila de valores (empieza por "delta").
