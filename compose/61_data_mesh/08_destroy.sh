@@ -12,4 +12,4 @@ if [ -d ./volumes ]; then
   rmdir ./volumes 2>/dev/null || true
 fi
 
-echo "Malla de datos destruida. Para empezar de cero: ./01_launch.sh"
+echo "Malla de datos destruida. Para empezar de cero: ./00_init.sh y ./01_launch.sh"

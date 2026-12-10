@@ -1,15 +1,17 @@
 #!/bin/bash
-# Levanta los dominios (cada uno con su base de datos), espera a que estén sanos
-# y ejecuta la plataforma: validación de contratos y producto de consumo.
+# Orquesta el arranque de la malla: levanta los dominios, valida los contratos y construye el
+# producto de consumo. Cada paso está en su propio script (02, 03 y 04); este solo los encadena.
 set -e
 cd "$(dirname "$0")"
 
-./00_init.sh
+if [ ! -d ./volumes/tributos ] || [ ! -d ./volumes/urbanismo ] || [ ! -d ./volumes/salida ]; then
+  echo "Faltan los directorios de datos. Ejecuta antes ./00_init.sh" >&2
+  exit 1
+fi
 
-docker compose -p data_mesh up -d --wait tributos_postgres urbanismo_mysql
-
-docker compose -p data_mesh --profile jobs run --rm plataforma \
-  python /app/scripts/plataforma_datos.py todo
+./02_arrancar_dominios.sh
+./03_validar_contratos.sh
+./04_consultas.sh
 
 echo
 echo "Dominios:"
