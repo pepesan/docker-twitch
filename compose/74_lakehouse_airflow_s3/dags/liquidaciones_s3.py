@@ -27,7 +27,7 @@ def job(nombre: str) -> str:
 with DAG(
     dag_id="liquidaciones_s3",
     description="Liquidaciones: origen PostgreSQL -> bronze -> silver -> gold en S3 (Garage) con Spark",
-    schedule=None,  # ejecución manual con parámetro fecha (ver 10_ejecutar_dag.sh)
+    schedule=None,  # ejecución manual con parámetro fecha (ver 12_ejecutar_dag.sh)
     start_date=datetime(2026, 4, 1),
     catchup=False,
     tags=["laboratorio", "lakehouse"],

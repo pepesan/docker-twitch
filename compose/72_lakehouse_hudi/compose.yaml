@@ -38,7 +38,7 @@ services:
       AWS_REQUEST_CHECKSUM_CALCULATION: when_required
       AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
     env_file:
-      # Clave de acceso a Garage creada por ./02_crear_lago.sh (no versionada)
+      # Clave de acceso a Garage creada por ./03_crear_claves.sh (no versionada)
       - path: ./volumes/garage/practica.env
         required: false
     depends_on:
@@ -52,7 +52,7 @@ services:
       - ./config/log4j2.properties:/opt/spark/conf/log4j2.properties:ro
 
   # Spark standalone: el master muestra en su UI (8080) las aplicaciones en marcha.
-  # Siempre levantado (./03_arrancar_spark.sh). Los trabajos del perfil "jobs" se envían a él.
+  # Siempre levantado (./05_arrancar_spark.sh). Los trabajos del perfil "jobs" se envían a él.
   spark-master:
     image: pepesan/lakehouse-hudi-spark:4.1.4
     container_name: hudi_spark_master

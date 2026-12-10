@@ -4,7 +4,7 @@ set -e
 cd "$(dirname "$0")"
 
 echo "Servicios:"
-echo "  Airflow (UI)       http://localhost:8088   usuario: airflow  (contraseña: ./09_show_user_password.sh)"
+echo "  Airflow (UI)       http://localhost:8088   usuario: airflow  (contraseña: ./11_show_user_password.sh)"
 echo "  Spark master       http://localhost:8095"
 echo "  Spark worker       http://localhost:8096"
 echo "  Garage UI          http://localhost:8094   (sin login, solo localhost)"

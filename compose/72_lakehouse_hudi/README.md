@@ -28,9 +28,9 @@ Las consultas registran una vista temporal a partir de esa ruta, igual que con u
 
 | Servicio | Perfil | Función | Puertos publicados | Script de arranque |
 |---|---|---|---|---|
-| `spark-master` | (siempre) | Master del cluster Spark standalone. Recibe las aplicaciones y muestra su estado | `8080` (UI web), `7077` (conexión de los trabajos) | `./03_arrancar_spark.sh` |
-| `spark-worker` | (siempre) | Worker que ejecuta las aplicaciones. Se registra en el master | `8081` (UI web) | `./03_arrancar_spark.sh` |
-| `spark` | `jobs` | Contenedor efímero con `spark-submit` y `pyspark`. Se lanza con `run --rm` para cada trabajo | ninguno | `./04_generar_datos.sh`, `./05_cargar_bronze.sh`, `./06_ver_bronze.sh`, `./07_cargar_silver.sh`, `./08_ver_silver.sh`, `./09_cargar_gold.sh`, `./10_ver_gold.sh`, `./11_consultas.sh`, `./12_solucion.sh` |
+| `spark-master` | (siempre) | Master del cluster Spark standalone. Recibe las aplicaciones y muestra su estado | `8080` (UI web), `7077` (conexión de los trabajos) | `./05_arrancar_spark.sh` |
+| `spark-worker` | (siempre) | Worker que ejecuta las aplicaciones. Se registra en el master | `8081` (UI web) | `./05_arrancar_spark.sh` |
+| `spark` | `jobs` | Contenedor efímero con `spark-submit` y `pyspark`. Se lanza con `run --rm` para cada trabajo | ninguno | `./06_generar_datos.sh`, `./07_cargar_bronze.sh`, `./08_ver_bronze.sh`, `./09_cargar_silver.sh`, `./10_ver_silver.sh`, `./11_cargar_gold.sh`, `./12_ver_gold.sh`, `./13_consultas.sh`, `./14_solucion.sh` |
 | `garage` | (siempre) | Almacenamiento S3 (Garage v2.6.0). Guarda el bucket `lakehouse` con las tablas Hudi | `3910` (API S3) | `./01_arrancar_garage.sh` |
 | `garage-ui` | (siempre) | Interfaz web de Garage (v0.14.0), sin login en el laboratorio | `127.0.0.1:8093` | `./01_arrancar_garage.sh` |
 
@@ -54,25 +54,28 @@ El ejemplo 70 (Delta) usa Spark 4.2.0 con Java 25, porque Delta 4.4.0 es la vers
 ## Arranque
 
 ```bash
-./00_init.sh         # crea volumes/raw y la configuración de Garage (volumes/garage)
+./00_preparar_directorios.sh         # crea volumes/raw y los directorios de Garage
+./00a_configuracion_garage.sh        # genera la configuración de Garage y de Garage UI
 # ./00b_construir_imagen.sh  # opcional: construye la imagen en local (si no, se descarga de Docker Hub)
 ./01_arrancar_garage.sh    # levanta Garage y su UI
-./02_crear_lago.sh         # crea el bucket lakehouse y las claves de acceso
-./03_arrancar_spark.sh     # levanta el master y el worker de Spark
-./04_generar_datos.sh      # genera los CSV de origen en volumes/raw
-./05_cargar_bronze.sh      # carga la capa bronze (tarea Spark)
-./06_ver_bronze.sh         # muestra la capa bronze (Parquet no visible en Garage UI)
-./07_cargar_silver.sh      # carga la capa silver: tipos, upsert y viaje en el tiempo
-./08_ver_silver.sh         # muestra la capa silver, con canal_pago
-./09_cargar_gold.sh        # carga la capa gold
-./10_ver_gold.sh           # muestra la capa gold
-./11_consultas.sh          # consultas sobre gold y el timeline de silver
-./12_solucion.sh           # solución del ejercicio
-./13_registro_hudi.sh      # ficheros escritos por cada commit
+./02_crear_nodo.sh         # asigna el rol de almacenamiento del nodo
+./03_crear_claves.sh       # crea las claves de acceso practica y lector
+./04_crear_bucket.sh       # crea el bucket lakehouse y sus permisos
+./05_arrancar_spark.sh     # levanta el master y el worker de Spark
+./06_generar_datos.sh      # genera los CSV de origen en volumes/raw
+./07_cargar_bronze.sh      # carga la capa bronze (tarea Spark)
+./08_ver_bronze.sh         # muestra la capa bronze (Parquet no visible en Garage UI)
+./09_cargar_silver.sh      # carga la capa silver: tipos, upsert y viaje en el tiempo
+./10_ver_silver.sh         # muestra la capa silver, con canal_pago
+./11_cargar_gold.sh        # carga la capa gold
+./12_ver_gold.sh           # muestra la capa gold
+./13_consultas.sh          # consultas sobre gold y el timeline de silver
+./14_solucion.sh           # solución del ejercicio
+./15_registro_hudi.sh      # ficheros escritos por cada commit
 ./20_destroy.sh      # elimina contenedores y datos
 ```
 
-Cada paso lo ejecuta un script propio. `01_arrancar_garage.sh` levanta Garage, `02_crear_lago.sh` crea el bucket `lakehouse` con sus claves y `03_arrancar_spark.sh` levanta el cluster Spark. `04_generar_datos.sh` crea los CSV de origen. Los scripts `05`, `07` y `09` cargan cada capa en s3://lakehouse/warehouse, en este orden, y `06`, `08` y `10` la muestran por pantalla porque el Parquet y los ficheros de Hudi no se pueden abrir desde Garage UI:
+Cada paso lo ejecuta un script propio. `01_arrancar_garage.sh` levanta Garage, `02_crear_nodo.sh`, `03_crear_claves.sh` y `04_crear_bucket.sh` configuran el nodo, las claves y el bucket `lakehouse`, y `05_arrancar_spark.sh` levanta el cluster Spark. `06_generar_datos.sh` crea los CSV de origen. Los scripts `07`, `09` y `11` cargan cada capa en s3://lakehouse/warehouse, en este orden, y `08`, `10` y `12` la muestran por pantalla porque el Parquet y los ficheros de Hudi no se pueden abrir desde Garage UI:
 
 1. **Bronze**: los ficheros CSV tal cual llegan, con todas las columnas como texto, en Parquet.
 2. **Silver, carga inicial** (día 1): tipos correctos y una tabla Hudi con `liquidacion_id` como clave de registro. Es el primer commit del timeline.
@@ -85,7 +88,7 @@ Cada paso lo ejecuta un script propio. `01_arrancar_garage.sh` levanta Garage, `
 ## Diferencias con Iceberg y Delta
 
 - Hudi no tiene `ALTER TABLE ... ADD COLUMNS` ni `MERGE INTO` en este ejemplo. La evolución de esquema se hace al escribir (`reconcile.schema`) y el upsert es una escritura con `operation=upsert`.
-- El historial es el **timeline** de la carpeta `.hoodie/timeline/`. Cada escritura completada deja un fichero `<instante_inicio>_<instante_fin>.commit` (o `replacecommit` si se reescribe la tabla). `16_ps.sh` y `11_consultas.sh` lo listan.
+- El historial es el **timeline** de la carpeta `.hoodie/timeline/`. Cada escritura completada deja un fichero `<instante_inicio>_<instante_fin>.commit` (o `replacecommit` si se reescribe la tabla). `17_ps.sh` y `13_consultas.sh` lo listan.
 - Los ficheros `.commit.requested` e `.inflight` son escrituras en curso o pendientes, no versiones completadas. Por eso el script solo cuenta los `.commit`.
 - Con `timeline.layout.version=2` (el que crea Hudi 1.2.1), el timeline está en `.hoodie/timeline/`, no en `.hoodie/`. Leer `.hoodie/` directamente no encuentra los commits.
 
@@ -93,8 +96,8 @@ Cada paso lo ejecuta un script propio. `01_arrancar_garage.sh` levanta Garage, `
 
 ## Consultas y solución del ejercicio
 
-- `11_consultas.sh`: muestra las primeras 20 filas de gold, el número de filas, los commits del timeline y el esquema actual de silver.
-- `12_solucion.sh`: solución del viaje en el tiempo. Compara las filas del commit inicial (300) con las actuales (320).
+- `13_consultas.sh`: muestra las primeras 20 filas de gold, el número de filas, los commits del timeline y el esquema actual de silver.
+- `14_solucion.sh`: solución del viaje en el tiempo. Compara las filas del commit inicial (300) con las actuales (320).
 
 ---
 
@@ -110,5 +113,5 @@ Arranca el lakehouse desde cero, comprueba que el master y el worker responden, 
 
 ## Problemas conocidos
 
-- Si los puertos `7077`, `8080` u `8081` están ocupados por otro proyecto, `03_arrancar_spark.sh` falla al levantar el master o el worker. Hay que parar ese proyecto antes.
+- Si los puertos `7077`, `8080` u `8081` están ocupados por otro proyecto, `05_arrancar_spark.sh` falla al levantar el master o el worker. Hay que parar ese proyecto antes.
 - `volumes/` es un directorio de datos del contenedor. Si se borra a mano, los ficheros pueden seguir siendo de root; usar `./20_destroy.sh`.

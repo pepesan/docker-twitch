@@ -1,5 +1,5 @@
 """Solución del ejercicio de la unidad 3: compara silver.liquidaciones en el commit inicial
-con la versión actual (as.of.instant). Lo ejecuta ./12_solucion.sh."""
+con la versión actual (as.of.instant). Lo ejecuta ./14_solucion.sh."""
 
 import os
 

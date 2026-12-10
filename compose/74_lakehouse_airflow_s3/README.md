@@ -6,19 +6,17 @@ Ejemplo de la unidad 3 del módulo 2. Airflow orquesta un pipeline diario que ex
 
 ```bash
 cd docker/compose/74_lakehouse_airflow_s3
-./00_init.sh      # genera .env y los secretos de Airflow, volumes/ y la configuración de Garage
-./01_construir_imagenes.sh    # construye las imágenes de Spark y Airflow
-./02_arrancar_garage.sh       # levanta Garage y espera a que responda
-./03_crear_lago.sh            # crea el bucket lakehouse y la clave S3
-./04_arrancar_stack.sh        # levanta origen, Spark y Airflow
-./05_esperar_airflow.sh       # espera a que Airflow responda
-./06_mostrar_servicios.sh     # muestra URL y credenciales de laboratorio
-./10_ejecutar_dag.sh 2026-04-01   # ejecuta el DAG completo para una fecha y espera a que termine
-./11_tarea_bronze.sh 2026-04-01    # ejecuta solo la tarea bronze
-./12_tarea_validar.sh 2026-04-01   # ejecuta solo la validación de bronze
-./13_tarea_silver.sh 2026-04-01    # ejecuta solo la tarea silver
-./14_tarea_gold.sh 2026-04-01      # ejecuta solo la tarea gold
-./15_ver_lake.sh 2026-04-01       # lista el lago y muestra los recuentos por capa
+./00_preparar_directorios.sh   # crea volumes/ y sus permisos
+./00a_generar_secretos_airflow.sh  # genera .env con los secretos de Airflow
+./00b_configuracion_garage.sh      # genera la configuración de Garage y de Garage UI
+./00c_construir_imagen.sh    # opcional: construye en local las imágenes de Airflow y Spark
+./01_launch.sh               # levanta todo: Garage, lago, stack, espera a Airflow y muestra los servicios
+./12_ejecutar_dag.sh 2026-04-01   # ejecuta el DAG completo para una fecha y espera a que termine
+./13_tarea_bronze.sh 2026-04-01    # ejecuta solo la tarea bronze
+./14_tarea_validar.sh 2026-04-01   # ejecuta solo la validación de bronze
+./15_tarea_silver.sh 2026-04-01    # ejecuta solo la tarea silver
+./16_tarea_gold.sh 2026-04-01      # ejecuta solo la tarea gold
+./17_ver_lake.sh 2026-04-01       # lista el lago y muestra los recuentos por capa
 ./20_destroy.sh   # borra contenedores, volúmenes, .env y datos locales
 ```
 
@@ -60,7 +58,7 @@ Desde la red de Compose, los servicios se nombran por su nombre de servicio (`ga
 | PostgreSQL | 19.0 | `postgres:19.0` |
 | Apache Iceberg | 1.12.0 (runtime para Spark 4.1) | catálogo `hadoop` `lh` con el warehouse en `s3a://lakehouse/warehouse` (Garage) |
 
-Imágenes propias del ejemplo, publicadas en Docker Hub: `pepesan/lakehouse-airflow-s3:3.4.0` y `pepesan/lakehouse-spark-s3:4.1.4`. Compose las descarga si no están en local. Para construirlas en local: `./00b_construir_imagen.sh`. Para publicarlas: `./00c_subir_imagen.sh` (requiere `docker login`).
+Imágenes propias del ejemplo, publicadas en Docker Hub: `pepesan/lakehouse-airflow-s3:3.4.0` y `pepesan/lakehouse-spark-s3:4.1.4`. Compose las descarga si no están en local. Para construirlas en local: `./00c_construir_imagen.sh`. Para publicarlas: `./00d_subir_imagen.sh` (requiere `docker login`).
 
 ## Credenciales de laboratorio
 
@@ -68,10 +66,10 @@ Solo para este ejemplo, en local.
 
 | Servicio | Usuario | Contraseña |
 |---|---|---|
-| Airflow (`localhost:8088`) | `airflow` | la genera Airflow en el contenedor: `./09_show_user_password.sh` |
+| Airflow (`localhost:8088`) | `airflow` | la genera Airflow en el contenedor: `./11_show_user_password.sh` |
 | Origen PostgreSQL (`localhost:5445`, base `ayuntamiento`) | `origen` | `origen` |
 | Metadatos Airflow | `airflow` | `airflow` (solo interno, sin puerto publicado) |
-| Garage S3 | clave `lakehouse` | generada en `03_crear_lago.sh`, guardada en `volumes/garage/s3.env` (no versionado) |
+| Garage S3 | clave `lakehouse` | generada en `04_crear_claves.sh`, guardada en `volumes/garage/s3.env` (no versionado) |
 
 ## Qué hace el DAG
 
@@ -86,9 +84,9 @@ Las capas están particionadas por `fecha` con `partitionOverwriteMode=dynamic`,
 
 ## Problemas conocidos
 
-- **Airflow 3 crea los DAG pausados.** `10_ejecutar_dag.sh` los despausa antes de lanzar la ejecución.
-- **`s3.env` debe ser legible por el usuario `airflow` del contenedor** (uid 50000). `03_crear_lago.sh` aplica `chmod 644`; es una clave de laboratorio dentro de `volumes/`.
+- **Airflow 3 crea los DAG pausados.** `12_ejecutar_dag.sh` los despausa antes de lanzar la ejecución.
+- **`s3.env` debe ser legible por el usuario `airflow` del contenedor** (uid 50000). `04_crear_claves.sh` aplica `chmod 644`; es una clave de laboratorio dentro de `volumes/`.
 - **El `spark-submit` corre desde el scheduler de Airflow** (modo cliente). Hace falta montar `config/spark-defaults.conf` también en los servicios de Airflow, si no el driver usa el endpoint de AWS y Garage responde `403`.
 - **El seed tiene 240 filas repartidas en dos fechas** (2026-04-01 y 2026-04-02): cada ejecución trae 120.
-- **Los recuentos de `15_ver_lake.sh` salen con `2>/dev/null`**: si una consulta Spark falla, la salida queda vacía en lugar de mostrar el error. Para ver el error, `./08_logs.sh airflow-scheduler`.
+- **Los recuentos de `17_ver_lake.sh` salen con `2>/dev/null`**: si una consulta Spark falla, la salida queda vacía en lugar de mostrar el error. Para ver el error, `./10_logs.sh airflow-scheduler`.
 - **Destruir al fallar:** `19_e2e.sh` ejecuta `20_destroy.sh` si algún paso falla, así que el entorno no queda levantado tras un error del e2e.

@@ -12,4 +12,4 @@ if [ -d ./volumes ]; then
   rmdir ./volumes 2>/dev/null || true
 fi
 
-echo "Lakehouse destruido. Para empezar de cero: ./01_arrancar_garage.sh, ./02_crear_lago.sh y ./03_arrancar_spark.sh"
+echo "Lakehouse destruido. Para empezar de cero: ./00_preparar_directorios.sh (ver el README)"

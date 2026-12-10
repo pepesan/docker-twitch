@@ -1,7 +1,7 @@
 #!/bin/bash
 # Carga la capa silver: tipos normalizados y sin duplicados, sobrescribiendo la partición de la fecha.
 # Ejecuta solo la tarea silver del DAG liquidaciones_s3 (airflow tasks test), sin ejecutar el resto.
-# Requiere ./12_tarea_validar.sh. Uso: ./13_tarea_silver.sh [AAAA-MM-DD]
+# Requiere ./14_tarea_validar.sh. Uso: ./15_tarea_silver.sh [AAAA-MM-DD]
 set -e
 cd "$(dirname "$0")"
 FECHA=${1:-2026-04-01}

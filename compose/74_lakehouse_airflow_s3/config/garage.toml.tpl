@@ -7,7 +7,7 @@ consistency_mode = "consistent"
 
 rpc_bind_addr = "0.0.0.0:3901"
 rpc_public_addr = "garage:3901"
-# Plantilla: 00_init.sh sustituye __RPC_SECRET__ por un valor aleatorio (openssl rand -hex 32)
+# Plantilla: 00b_configuracion_garage.sh sustituye __RPC_SECRET__ por un valor aleatorio (openssl rand -hex 32)
 # y escribe el resultado en volumes/garage/garage.toml, fuera del repositorio.
 rpc_secret = "__RPC_SECRET__"
 [s3_api]

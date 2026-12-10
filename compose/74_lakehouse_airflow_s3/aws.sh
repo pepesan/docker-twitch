@@ -8,7 +8,7 @@ IMAGEN_AWS=amazon/aws-cli:2.43.3
 FICHERO=volumes/garage/s3.env
 
 if [ ! -f "$FICHERO" ]; then
-  echo "Falta $FICHERO. Ejecuta antes ./03_crear_lago.sh" >&2
+  echo "Falta $FICHERO. Ejecuta antes ./04_crear_claves.sh" >&2
   exit 1
 fi
 set -a; . "$FICHERO"; set +a
