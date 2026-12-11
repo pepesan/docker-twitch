@@ -1,5 +1,5 @@
 -- DW del ejemplo: una tabla de hechos con la recaudación diaria por distrito y canal.
--- Se carga completa en cada ejecución de 08_cargar_dw.sh.
+-- Se carga completa en cada ejecución de 10_cargar_dw.sh.
 CREATE SCHEMA IF NOT EXISTS dw;
 
 CREATE TABLE dw.fact_recaudacion_diaria (

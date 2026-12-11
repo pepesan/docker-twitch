@@ -1,4 +1,4 @@
--- Consultas analíticas sobre el DW (capa de servicio). Ejecutar con 09_consultas.sh
+-- Consultas analíticas sobre el DW (capa de servicio). Ejecutar con 11_consultas.sh
 
 -- Importe total por canal
 SELECT canal, SUM(pagos) AS pagos, SUM(importe_total) AS importe_total

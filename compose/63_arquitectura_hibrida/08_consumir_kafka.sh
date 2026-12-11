@@ -1,6 +1,6 @@
 #!/bin/bash
 # Lee el topic pagos_web y vuelca los eventos a ./volumes/landing/eventos/pagos_web.jsonl.
-# Es el paso de ingesta por micro-lotes: Spark procesa ese fichero en 07_lakehouse_hibrido.sh.
+# Es el paso de ingesta por micro-lotes: Spark procesa ese fichero en 09_lakehouse_hibrido.sh.
 set -e
 cd "$(dirname "$0")"
 mkdir -p volumes/landing/eventos

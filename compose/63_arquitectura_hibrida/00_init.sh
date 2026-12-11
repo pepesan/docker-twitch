@@ -26,4 +26,14 @@ if [ ! -f volumes/garage/garage.toml ]; then
       config/garage/garage.toml.tpl > volumes/garage/garage.toml
   echo "Creado volumes/garage/garage.toml con secretos generados"
 fi
+
+# Garage UI lee el token de administración de Garage desde este fichero (solo en volumes/, nunca en el repo).
+# La configuración de Garage UI debe usar el mismo token que garage.toml: se regenera si no coincide.
+admin=$(sed -n 's/^admin_token = "\(.*\)"$/\1/p' volumes/garage/garage.toml)
+if [ ! -f volumes/garage-ui/config.yaml ] || ! grep -qF "admin_token: \"$admin\"" volumes/garage-ui/config.yaml; then
+  mkdir -p volumes/garage-ui/data
+  printf 'server:\n  host: "0.0.0.0"\n  port: 8080\ngarage:\n  endpoint: "http://garage:3900"\n  admin_endpoint: "http://garage:3903"\n  admin_token: "%s"\n  region: "garage"\n' "$admin" > volumes/garage-ui/config.yaml
+  chmod 600 volumes/garage-ui/config.yaml
+  echo "Creado volumes/garage-ui/config.yaml"
+fi
 echo "Volúmenes listos en ./volumes"

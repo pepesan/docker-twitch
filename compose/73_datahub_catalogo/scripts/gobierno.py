@@ -34,6 +34,11 @@ DOMINIOS = {
     "urbanismo": ("Urbanismo", "luis.urbanismo"),
     "plataforma": ("Plataforma de datos", "eva.plataforma"),
 }
+DESCRIPCION_DOMINIO = {
+    "tributos": "Liquidaciones, contribuyentes y el producto dp_liquidaciones. Responsable: Ana.",
+    "urbanismo": "Expedientes de licencias y el producto dp_expedientes. Responsable: Luis.",
+    "plataforma": "Producto de consumo por distrito en el bucket plataforma. Responsable: Eva.",
+}
 CONTENEDORES = {  # nombre en DataHub -> descripción
     "tributos": "Base de datos del dominio tributos: contribuyentes, liquidaciones y el producto dp_liquidaciones.",
     "public": "Esquema público de tributos: tablas operativas y la vista de publicación dp_liquidaciones.",
@@ -97,7 +102,7 @@ def main():
 
     for dominio, (nombre, responsable) in DOMINIOS.items():
         urn = f"urn:li:domain:{dominio}"
-        emitir(emisor, urn, DomainPropertiesClass(name=nombre))
+        emitir(emisor, urn, DomainPropertiesClass(name=nombre, description=DESCRIPCION_DOMINIO[dominio]))
         emitir(emisor, urn, OwnershipClass(owners=[OwnerClass(
             owner=make_user_urn(responsable), type=OwnershipTypeClass.BUSINESS_OWNER)]))
         print(f"[ok] dominio {dominio} propietario: {responsable}")

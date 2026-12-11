@@ -34,10 +34,12 @@ generar_batch.py ─► CSV             generar_eventos.py ─► Kafka (topic p
 | Servicio | Perfil | Función | Puertos publicados | Script de arranque |
 |---|---|---|---|---|
 | `garage` | Predeterminado | Almacenamiento S3 del lago (Garage v2.6.0) | `3920` (API S3) | `./01_launch.sh` |
+| `garage-ui` | Predeterminado | Consola web de Garage (Garage UI v0.14.0) | `127.0.0.1:8090` | `./02_levantar_servicios.sh` |
+| `kafka-ui` | Predeterminado | Consola web de Kafka (Redpanda Console v3.15.0) | `127.0.0.1:8093` | `./02_levantar_servicios.sh` |
 | `nessie` | Predeterminado | Catálogo Iceberg REST (Nessie 0.110.1) | `19120` | `./01_launch.sh` |
 | `kafka` | Predeterminado | Streaming en modo KRaft (Kafka 4.2.0) | `9092` | `./01_launch.sh` |
 | `dw_postgres` | Predeterminado | Data warehouse (PostgreSQL 19.0) | `5443` | `./01_launch.sh` |
-| `spark` | `jobs` | Spark 4.1.4 con Iceberg 1.12.0 y entorno Python (uv); se ejecuta bajo demanda | Ninguno | `./07_lakehouse_hibrido.sh` |
+| `spark` | `jobs` | Spark 4.1.4 con Iceberg 1.12.0 y entorno Python (uv); se ejecuta bajo demanda | Ninguno | `./09_lakehouse_hibrido.sh` |
 
 ---
 
@@ -46,17 +48,22 @@ generar_batch.py ─► CSV             generar_eventos.py ─► Kafka (topic p
 | Script | Función |
 |---|---|
 | `./00_init.sh` | Crea `volumes/` y genera la configuración de Garage con secretos aleatorios. Es idempotente. |
-| `./01_launch.sh` | Arranca todo, prepara Garage, genera datos, envía eventos, ejecuta el lakehouse y carga el DW. |
-| `./02_ps.sh` | Estado de los contenedores. |
-| `./03_logs.sh [servicio]` | Logs en vivo. |
-| `./04_generar_batch.sh` | Genera las fuentes por lotes (contribuyentes y pagos de ventanilla). |
-| `./05_productor_kafka.sh [inicio] [cantidad]` | Envía eventos web al topic `pagos_web` (por defecto, 200 desde el índice 0). |
-| `./06_consumir_kafka.sh` | Vuelca el topic a `volumes/landing/eventos/pagos_web.jsonl`. |
-| `./07_lakehouse_hibrido.sh` | Pipeline Spark: bronze, silver, gold y exportación a CSV. |
-| `./08_cargar_dw.sh` | Carga completa de gold en el DW dentro de una transacción. |
-| `./09_consultas.sh` | Consultas analíticas sobre el DW. |
-| `./10_simular_eventos_nuevos.sh [inicio]` | Llegan 50 eventos nuevos (por defecto desde el 250): el MERGE añade solo esos y se recalcula todo. |
-| `./11_historial_snapshots.sh` | Instantánea vigente de cada tabla del lago. |
+| `./01_launch.sh` | Arranque completo en orden: ejecuta los pasos 00 a 11. |
+| `./02_levantar_servicios.sh` | Levanta Garage, Kafka y el DW, y después Nessie. Requiere `./00_init.sh`. |
+| `./03_preparar_garage.sh` | Prepara Garage: layout de un nodo, clave de laboratorio y bucket `lakehouse`. |
+| `./04_esperar_nessie.sh` | Espera a que el catálogo Nessie responda. Falla si no responde en 2 minutos. |
+| `./05_construir_spark.sh` | Construye la imagen de Spark que usan los pasos 06 a 13. |
+| `./06_generar_batch.sh` | Genera las fuentes por lotes (contribuyentes y pagos de ventanilla). |
+| `./07_productor_kafka.sh [inicio] [cantidad]` | Envía eventos web al topic `pagos_web` (por defecto, 200 desde el índice 0). |
+| `./08_consumir_kafka.sh` | Vuelca el topic a `volumes/landing/eventos/pagos_web.jsonl`. |
+| `./09_lakehouse_hibrido.sh` | Pipeline Spark: bronze, silver, gold y exportación a CSV. |
+| `./10_cargar_dw.sh` | Carga completa de gold en el DW dentro de una transacción. |
+| `./11_consultas.sh` | Consultas analíticas sobre el DW. |
+| `./12_simular_eventos_nuevos.sh [inicio]` | Llegan 50 eventos nuevos (por defecto desde el 250): el MERGE añade solo esos y se recalcula todo. |
+| `./13_historial_snapshots.sh` | Instantánea vigente de cada tabla del lago. |
+| `./14_ps.sh` | Estado de los contenedores. |
+| `./15_logs.sh [servicio]` | Logs en vivo. |
+| `./19_e2e.sh [--mantener]` | Validación de extremo a extremo: entorno desde cero, scripts 01 a 14 y comprobaciones de cada capa. Con `--mantener` deja el entorno levantado. |
 | `./20_destroy.sh` | Elimina contenedores, volúmenes y `volumes/` (datos del lago, Kafka y DW). |
 
 ### Ficheros específicos del ejemplo (`scripts/` y `config/`)
@@ -81,9 +88,11 @@ generar_batch.py ─► CSV             generar_eventos.py ─► Kafka (topic p
 
 | Uso | Dirección |
 |---|---|
+| Garage UI (consola web) | `http://localhost:8090`, sin login en el laboratorio |
 | Garage (API S3) | `http://localhost:3920`, bucket `lakehouse`, clave en `.env` (`GARAGE_KEY_ID`) |
 | Nessie (catálogo REST) | `http://localhost:19120/iceberg/v1/config?warehouse=lab` |
 | Kafka | `localhost:9092`, topic `pagos_web` |
+| Kafka UI (consola web) | `http://localhost:8093`, sin login en el laboratorio |
 | PostgreSQL (DW) | `localhost:5443`, base `dw_ayuntamiento`, usuario `dw`, contraseña `dw` |
 
 Desde la red de Compose los hosts son `garage:3900`, `nessie:19120`, `kafka:29092` y `dw_postgres:5432`.
@@ -96,13 +105,13 @@ Las credenciales son las predeterminadas del laboratorio. Las credenciales de Ga
 
 ```bash
 ./01_launch.sh                    # todo el flujo desde cero
-./09_consultas.sh                 # consultas sobre el DW
-./10_simular_eventos_nuevos.sh    # llegan 50 eventos web nuevos
-./11_historial_snapshots.sh       # instantánea vigente de las tablas
+./11_consultas.sh                 # consultas sobre el DW
+./12_simular_eventos_nuevos.sh    # llegan 50 eventos web nuevos
+./13_historial_snapshots.sh       # instantánea vigente de las tablas
 ./20_destroy.sh                   # limpieza completa
 ```
 
-Resultado esperado tras `01_launch.sh`: 200 eventos en bronze, 400 pagos en silver, 210 filas en gold y 400 pagos en el DW (importe total 86.420,00). Tras `10_simular_eventos_nuevos.sh` (50 eventos nuevos, del 250 al 299): 250 eventos en bronze, 450 pagos en silver y 450 pagos en el DW (importe total 98.100,00). Las filas de gold siguen en 210 en esta ejecución.
+Resultado esperado tras `01_launch.sh`: 200 eventos en bronze, 400 pagos en silver, 210 filas en gold y 400 pagos en el DW (importe total 86.420,00). Tras `12_simular_eventos_nuevos.sh` (50 eventos nuevos, del 250 al 299): 250 eventos en bronze, 450 pagos en silver y 450 pagos en el DW (importe total 98.100,00). Las filas de gold siguen en 210 en esta ejecución.
 
 ---
 

@@ -47,6 +47,7 @@ Trino no guarda datos: traduce cada consulta a SQL del motor de origen y une los
 | `./04_catalogos.sh` | Descubrimiento: catálogos y tablas que Trino ve en cada fuente. |
 | `./05_consultas.sh` | Consulta federada: une tributos y urbanismo en una sola SQL. |
 | `./06_simular_cambio_dominio.sh` | Inserta 30 expedientes en MySQL y muestra que Trino los ve de inmediato. |
+| `./10_ejercicio_solucion.sh` | Solución del ejercicio: contribuyentes distintos e importe liquidado por tipo de licencia. |
 | `./20_destroy.sh` | Elimina contenedores, volúmenes y `volumes/`. |
 
 ### Ficheros específicos del ejemplo
@@ -56,6 +57,7 @@ Trino no guarda datos: traduce cada consulta a SQL del motor de origen y une los
 | `config/catalog/tributos.properties` | Catálogo de Trino para PostgreSQL. |
 | `config/catalog/urbanismo.properties` | Catálogo de Trino para MySQL. |
 | `scripts/consultas_federadas.sql` | La consulta que une los dos dominios. |
+| `scripts/ejercicio_solucion.sql` | Solución del ejercicio: cada contribuyente cuenta una vez por tipo de licencia. |
 | `scripts/cambio_urbanismo.sql` | Actividad nueva en el origen de urbanismo. |
 | `config/tributos/01_tributos.sql` y `config/urbanismo/01_urbanismo.sql` | Datos de las fuentes (los mismos que en el ejemplo 61). |
 

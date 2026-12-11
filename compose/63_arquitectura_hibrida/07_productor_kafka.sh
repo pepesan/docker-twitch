@@ -1,6 +1,6 @@
 #!/bin/bash
 # Envía eventos de pagos web al topic pagos_web de Kafka.
-# Uso: ./05_productor_kafka.sh [primer_indice] [cantidad]   (por defecto 0 y 200)
+# Uso: ./07_productor_kafka.sh [primer_indice] [cantidad]   (por defecto 0 y 200)
 set -e
 cd "$(dirname "$0")"
 INICIO=${1:-0}

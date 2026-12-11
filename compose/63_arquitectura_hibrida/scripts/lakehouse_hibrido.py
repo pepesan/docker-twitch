@@ -3,7 +3,7 @@
 Fuentes:
   - por lotes: contribuyentes y pagos de ventanilla (CSV en $LANDING_DIR/batch).
   - streaming (micro-lotes): eventos de pagos web leídos del fichero que
-    vuelca 06_consumir_kafka.sh desde el topic de Kafka.
+    vuelca 08_consumir_kafka.sh desde el topic de Kafka.
 
 El catálogo es Nessie (API REST de Iceberg). Las tablas se escriben en el bucket
 del lago de Garage (S3). La capa gold se exporta a CSV para cargar el DW.

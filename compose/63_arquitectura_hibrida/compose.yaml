@@ -15,6 +15,19 @@ services:
       - ./volumes/garage/data:/var/lib/garage/data
       - ./volumes/garage/garage.toml:/etc/garage.toml:ro
 
+  # Interfaz web de Garage (solo localhost, sin login en el laboratorio). Lee el token de volumes/garage-ui/config.yaml.
+  garage-ui:
+    image: noooste/garage-ui:v0.14.0
+    container_name: hibrida_garage_ui
+    restart: unless-stopped
+    depends_on:
+      - garage
+    ports:
+      - "127.0.0.1:8090:8080"   # http://localhost:8090 (no coincide con el ejemplo 73 si ambos están levantados)
+    volumes:
+      - ./volumes/garage-ui/config.yaml:/app/config.yaml:ro
+      - ./volumes/garage-ui/data:/app/data
+
   # ─── Catálogo Iceberg REST (Nessie); sus metadatos viven en el lago ───────
   nessie:
     image: ghcr.io/projectnessie/nessie:0.110.1
@@ -65,6 +78,18 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+
+  # Consola web de Kafka (Redpanda Console v3.15.0): temas, mensajes y consumidores. Solo localhost.
+  kafka-ui:
+    image: redpandadata/console:v3.15.0
+    container_name: hibrida_kafka_ui
+    restart: unless-stopped
+    depends_on:
+      - kafka
+    environment:
+      KAFKA_BROKERS: kafka:29092
+    ports:
+      - "127.0.0.1:8093:8080"   # http://localhost:8093
 
   # ─── Data warehouse: PostgreSQL 19 ────────────────────────────────────────
   dw_postgres:
