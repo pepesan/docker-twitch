@@ -44,7 +44,7 @@ docker compose down -v    # parar y borrar los datos persistidos (BBDD, notebook
 
 | Servicio  | Acceso                        | Usuario   | Contraseña | Módulo(s) |
 |-----------|--------------------------------|-----------|------------|-----------|
-| `zeppelin`| http://localhost:8080          | —         | —          | 1, 3, 4   |
+| `zeppelin`| http://localhost:8180          | —         | —          | 1, 3, 4   |
 | `db`      | `localhost:5432`, BBDD `auditoria` | `auditor` | `auditor`  | 3, 4      |
 | `hue`     | http://localhost:8888          | se crea en el primer acceso (no trae usuario por defecto) | — | 3 |
 | `adminer` | http://localhost:8091           | — (pide host/usuario/contraseña de `db` en el formulario) | — | 3 |

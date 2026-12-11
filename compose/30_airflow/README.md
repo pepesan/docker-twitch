@@ -27,7 +27,7 @@ export AIRFLOW_UID=$(id -u)
 ```
 
 ### Acceder a la interfaz
-http://localhost:8080
+http://localhost:8180
 Usuario: airflow
 Contraseña: docker compose logs airflow-api-server | grep -i password
 

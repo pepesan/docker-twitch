@@ -52,7 +52,7 @@ lanzarse desde esta carpeta. Si te pierdes, `./91_e2e_verificar.sh` (solo lectur
 **Requisitos**
 - Docker y Docker Compose.
 - Unos 6 GB de RAM libres (orientativo: Elasticsearch, MySQL, OpenMetadata y Airflow).
-- Puertos libres en tu máquina: `8585`, `8586`, `8080`, `9200`.
+- Puertos libres en tu máquina: `8585`, `8586`, `8180`, `9200`.
 - `curl` y `python3` (los usan los scripts).
 
 **Pasos**
@@ -65,7 +65,7 @@ lanzarse desde esta carpeta. Si te pierdes, `./91_e2e_verificar.sh` (solo lectur
 3. Cuando todo esté `healthy`, abre las consolas:
    ```bash
    ./04_open_openmetadata.sh   # http://localhost:8585
-   ./05_open_airflow.sh        # http://localhost:8080
+   ./05_open_airflow.sh        # http://localhost:8180
    ```
 
 **URLs y credenciales** (válidas solo para este entorno de pruebas local)
@@ -73,7 +73,7 @@ lanzarse desde esta carpeta. Si te pierdes, `./91_e2e_verificar.sh` (solo lectur
 | Servicio | URL | Usuario | Contraseña |
 |---|---|---|---|
 | OpenMetadata (consola) | http://localhost:8585 | `admin@open-metadata.org` | `admin` |
-| Airflow | http://localhost:8080 | `admin` | `admin` |
+| Airflow | http://localhost:8180 | `admin` | `admin` |
 | Elasticsearch | http://localhost:9200 | sin autenticación | sin autenticación |
 | Healthcheck de OpenMetadata | http://localhost:8586/healthcheck | sin autenticación | sin autenticación |
 
@@ -176,7 +176,7 @@ permisos de lectura del `general_log` a `openmetadata_user`.
 **Qué mirar**
 - En OpenMetadata, ficha del servicio -> pestaña **Agentes**: la pipeline pasa a *Éxito* y la tabla `clientes`
   aparece con sus 5 columnas.
-- En Airflow (http://localhost:8080): un DAG con el nombre de la pipeline y una ejecución en verde. Al entrar en la
+- En Airflow (http://localhost:8180): un DAG con el nombre de la pipeline y una ejecución en verde. Al entrar en la
   ejecución verás la tarea `ingestion_task` y su log. No termina hasta que pone *Done*.
 
 **Comprobación:** `./91_e2e_verificar.sh 07` -> 2 PASS.
@@ -608,7 +608,7 @@ los paneles de **Perspectivas**.
 
 ## Módulo 11. Airflow: cuándo mirarlo y dónde
 
-Airflow (http://localhost:8080, `admin` / `admin`) es quien ejecuta realmente las ingestas, los tests de calidad
+Airflow (http://localhost:8180, `admin` / `admin`) es quien ejecuta realmente las ingestas, los tests de calidad
 y el ETL. Cada paso que lance algo aparece como un DAG:
 
 | Después de... | DAG en Airflow | Qué deberías ver |
@@ -703,7 +703,7 @@ Observabilidad, **Linaje**, Contrato, Propiedades personalizadas. En la ficha de
 
 | Paso | Script | Qué se mete | Dónde verlo en la consola (http://localhost:8585) | Resultado esperado |
 |---|---|---|---|---|
-| 1 | `01_launch.sh` | Stack completo | Airflow en http://localhost:8080 | Ambos responden |
+| 1 | `01_launch.sh` | Stack completo | Airflow en http://localhost:8180 | Ambos responden |
 | 2 | `06`, `07` | Tabla `clientes` y servicio `mysql_openmetadata` | Configuraciones -> Servicios; Explorar | `clientes` con 5 filas |
 | 3 | `08` | Sakila y servicio `mysql_sakila` | Explorar -> `mysql_sakila` -> `sakila` | 23 tablas y vistas |
 | 4 | `09` | Descripciones | Ficha de la tabla -> Columnas | Todas con descripción |

@@ -538,7 +538,7 @@ services:
     expose:
       - 8080
     ports:
-      - "8080:8080"
+      - "8180:8080"
     networks:
       - app_net
     volumes:

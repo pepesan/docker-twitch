@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-AIRFLOW_URL=${AIRFLOW_URL:-http://localhost:8080}
+AIRFLOW_URL=${AIRFLOW_URL:-http://localhost:8180}
 export AIRFLOW_URL
 export AIRFLOW_ADMIN_USER=${AIRFLOW_ADMIN_USER:-admin}
 export AIRFLOW_ADMIN_PASSWORD=${AIRFLOW_ADMIN_PASSWORD:-admin}

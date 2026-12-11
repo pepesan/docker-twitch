@@ -12,8 +12,8 @@
 
 | Servicio     | URL                   |
 |--------------|-----------------------|
-| Spark Master | http://localhost:8080 |
-| Spark Worker | http://localhost:8081 |
+| Spark Master | http://localhost:8180 |
+| Spark Worker | http://localhost:8181 |
 | Jupyter      | http://localhost:8888 |
 
 ## Arrancar
@@ -43,7 +43,7 @@ Para ejecutar una celda, seleccionarla y pulsar Shift + Enter.
 
 ## Verificar jobs en el clúster
 
-Tras ejecutar cualquier celda con `.show()`, ir a http://localhost:8080
+Tras ejecutar cualquier celda con `.show()`, ir a http://localhost:8180
 → sección "Running Applications" o "Completed Applications"
 
 ## Parar

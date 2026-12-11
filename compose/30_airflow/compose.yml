@@ -43,7 +43,7 @@ services:
   airflow-api-server:
     <<: *airflow-common
     ports:
-      - "8080:8080"
+      - "8180:8080"
     command: api-server
     depends_on:
       postgres:

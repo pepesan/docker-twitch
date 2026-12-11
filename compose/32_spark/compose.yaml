@@ -8,7 +8,7 @@ services:
     user: root
     entrypoint: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master"]
     ports:
-      - "8080:8080"
+      - "8180:8080"
       - "7077:7077"
     networks:
       - spark-net
@@ -27,7 +27,7 @@ services:
       - SPARK_WORKER_MEMORY=1g
       - SPARK_WORKER_CORES=1
     ports:
-      - "8081:8081"
+      - "8181:8081"
     networks:
       - spark-net
     depends_on:

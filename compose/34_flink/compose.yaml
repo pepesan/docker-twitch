@@ -9,7 +9,7 @@ services:
     environment:
       FLINK_PROPERTIES: "jobmanager.rpc.address: jobmanager"
     ports:
-      - "8081:8081"   # Flink UI → http://localhost:8081
+      - "8181:8081"   # Flink UI → http://localhost:8081
     networks:
       - flink-net
 

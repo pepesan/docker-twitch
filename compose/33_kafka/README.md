@@ -5,7 +5,7 @@
 | Servicio  | URL                    | Descripción                        |
 |-----------|------------------------|------------------------------------|
 | Kafka     | localhost:9092         | Broker KRaft (sin ZooKeeper)       |
-| Kafka UI  | http://localhost:8080  | Interfaz web — topics, mensajes    |
+| Kafka UI  | http://localhost:8180  | Interfaz web — topics, mensajes    |
 
 ## Arrancar
 

@@ -40,7 +40,7 @@ wait_http() { # descripción, url, intentos
 }
 
 airflow_login() {
-  curl -sf -X POST http://localhost:8080/auth/token -H 'Content-Type: application/json' \
+  curl -sf -X POST http://localhost:8180/auth/token -H 'Content-Type: application/json' \
     -d '{"username":"admin","password":"admin"}' -o /dev/null
 }
 

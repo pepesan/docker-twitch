@@ -15,7 +15,7 @@ import urllib.parse
 from playwright.sync_api import sync_playwright
 
 OM = os.environ.get("OPENMETADATA_URL", "http://localhost:8585")
-AF = os.environ.get("AIRFLOW_URL", "http://localhost:8080")
+AF = os.environ.get("AIRFLOW_URL", "http://localhost:8180")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "capturas")
 SK = "mysql_sakila.default.sakila"
 

@@ -4,7 +4,7 @@
 
 | Servicio     | URL                    | Descripción                              |
 |--------------|------------------------|------------------------------------------|
-| JobManager   | http://localhost:8081  | Flink UI — jobs, tasks, checkpoints      |
+| JobManager   | http://localhost:8181  | Flink UI — jobs, tasks, checkpoints      |
 | TaskManager  | —                      | Worker con 2 task slots                  |
 
 ## Arrancar
@@ -42,7 +42,7 @@ docker exec -it jobmanager bash
   /opt/flink/examples/streaming/TopSpeedWindowing.jar
 ```
 
-Ve a http://localhost:8081 para ver el job corriendo en tiempo real:
+Ve a http://localhost:8181 para ver el job corriendo en tiempo real:
 - Running Jobs → el job activo
 - Task Managers → slots usados
 - Job Graph → el DAG de operadores
