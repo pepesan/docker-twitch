@@ -19,7 +19,7 @@ services:
     depends_on:
       - garage
     ports:
-      - "127.0.0.1:8090:8080"   # Garage UI solo en localhost: http://localhost:8090 (sin login por defecto)
+      - "8090:8080"   # Garage UI solo en localhost: http://localhost:8090 (sin login por defecto)
     volumes:
       - ./volumes/garage-ui/config.yaml:/app/config.yaml:ro
       - ./volumes/garage-ui/data:/app/data
@@ -32,7 +32,7 @@ services:
     user: root
     command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master --host spark-master --port 7077 --webui-port 8080
     ports:
-      - "8080:8080"   # UI del master
+      - "8082:8080"   # UI del master
       - "7077:7077"   # protocolo del master (spark://spark-master:7077)
     volumes:
       - ./config/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
@@ -46,7 +46,7 @@ services:
       - spark-master
     command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077 --host spark-worker --webui-port 8081
     ports:
-      - "8081:8081"   # UI del worker
+      - "8083:8081"   # UI del worker
     volumes:
       - ./config/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
 
