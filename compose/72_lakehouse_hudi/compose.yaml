@@ -51,7 +51,7 @@ services:
       - ./config/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
       - ./config/log4j2.properties:/opt/spark/conf/log4j2.properties:ro
 
-  # Spark standalone: el master muestra en su UI (8080) las aplicaciones en marcha.
+  # Spark standalone: el master muestra en su UI (8080 dentro del contenedor, 8180 en el host) las aplicaciones en marcha.
   # Siempre levantado (./05_arrancar_spark.sh). Los trabajos del perfil "jobs" se envían a él.
   spark-master:
     image: pepesan/lakehouse-hudi-spark:4.1.4
@@ -60,7 +60,7 @@ services:
     user: root
     command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master --host spark-master --port 7077 --webui-port 8080
     ports:
-      - "8080:8080"   # UI del master (aplicaciones en marcha y terminadas)
+      - "8180:8080"   # UI del master (aplicaciones en marcha y terminadas)
       - "7077:7077"   # protocolo del master (spark://spark-master:7077)
     volumes:
       - ./config/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
@@ -82,7 +82,7 @@ services:
         required: false
     command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077 --host spark-worker --webui-port 8081
     ports:
-      - "8081:8081"   # UI del worker
+      - "8181:8081"   # UI del worker
     volumes:
       - ./volumes/raw:/raw
       - ./config/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro

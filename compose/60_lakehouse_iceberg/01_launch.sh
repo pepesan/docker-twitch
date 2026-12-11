@@ -27,7 +27,7 @@ docker compose -p lakehouse_iceberg up -d spark-master spark-worker
 echo
 echo "Sistema levantado:"
 echo "  Garage UI (bucket lakehouse): http://localhost:8090"
-echo "  UI del master Spark:          http://localhost:8080"
+echo "  UI del master Spark:          http://localhost:8180"
 echo
 echo "Siguientes pasos:"
 echo "  ./03_generar_datos.sh      genera los CSV de origen en ./volumes/raw"

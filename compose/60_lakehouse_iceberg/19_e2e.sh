@@ -27,8 +27,8 @@ step "Capa silver (tarea Spark)" ./06_cargar_silver.sh
 step "Ver la capa silver" ./07_ver_silver.sh
 step "Capa gold (tarea Spark)" ./08_cargar_gold.sh
 step "Ver la capa gold" ./09_ver_gold.sh
-check "Spark master responde" curl -sf -o /dev/null http://localhost:8080/
-check "Spark worker responde" curl -sf -o /dev/null http://localhost:8081/
+check "Spark master responde" curl -sf -o /dev/null http://localhost:8180/
+check "Spark worker responde" curl -sf -o /dev/null http://localhost:8181/
 step "Historial de instantáneas (ejercicio)" ./11_historial_snapshots.sh
 step "Solución del ejercicio (viaje en el tiempo)" sh -c "./12_solucion.sh | tee '$SALIDA'"
 check "Filas actuales de silver.liquidaciones" grep -q "Filas actuales: 320" "$SALIDA"

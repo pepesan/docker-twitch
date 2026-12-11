@@ -33,16 +33,16 @@ Servicios: `master1`, `master2`, `master3`, `volume1`, `volume2`,
 | 9333/19333  | master1 (HTTP/gRPC)                                      |
 | 9334/19334  | master2                                                  |
 | 9335/19335  | master3                                                  |
-| 8080/18080  | volume1                                                  |
-| 8081/18081  | volume2                                                  |
-| 8082/18082  | volume3                                                  |
+| 8180/18080  | volume1                                                  |
+| 8181/18081  | volume2                                                  |
+| 8182/18082  | volume3                                                  |
 | 8889/18889  | filer1 (directo, sin pasar por HAProxy)                  |
 | 8890/18890  | filer2 (directo, sin pasar por HAProxy)                  |
 | **8333**    | **API S3** (vía HAProxy, balanceada entre filer1/filer2) |
 | **8888**    | **UI del filer** (vía HAProxy, con auth básica)           |
 | **1936**    | Panel de estadísticas de HAProxy (con auth básica)        |
 
-Si tienes otros compose levantados que ya usan 8080/8081/8082/8333/8888/9333
+Si tienes otros compose levantados que ya usan 8180/8181/8182/8333/8888/9333
 (es fácil chocar con Hadoop/Spark, MinIO, Garage, etc. de otros ejemplos de
 este repo), párelos antes o edita los puertos publicados en `compose.yaml`.
 

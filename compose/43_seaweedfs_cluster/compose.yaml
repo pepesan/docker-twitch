@@ -52,7 +52,7 @@ services:
     container_name: seaweedfs-volume1
     restart: unless-stopped
     ports:
-      - "8080:8080"
+      - "8180:8080"
       - "18080:18080"
     command: >
       volume -mserver="master1:9333,master2:9333,master3:9333"
@@ -71,7 +71,7 @@ services:
     container_name: seaweedfs-volume2
     restart: unless-stopped
     ports:
-      - "8081:8080"
+      - "8181:8080"
       - "18081:18080"
     command: >
       volume -mserver="master1:9333,master2:9333,master3:9333"
@@ -90,7 +90,7 @@ services:
     container_name: seaweedfs-volume3
     restart: unless-stopped
     ports:
-      - "8082:8080"
+      - "8182:8080"
       - "18082:18080"
     command: >
       volume -mserver="master1:9333,master2:9333,master3:9333"

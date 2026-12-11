@@ -26,13 +26,13 @@ Las tres capas (bronze, silver y gold) son namespaces del mismo catálogo Iceber
 |---|---|---|---|---|
 | `garage` | (siempre) | Almacenamiento S3 (Garage v2.6.0). Guarda el bucket `lakehouse` con el warehouse de Iceberg | `3900` (API S3) | `./01_launch.sh` |
 | `garage-ui` | (siempre) | Interfaz web de Garage (v0.14.0), sin login en el laboratorio | `127.0.0.1:8090` | `./01_launch.sh` |
-| `spark-master` | (siempre) | Master del cluster Spark standalone. Recibe las aplicaciones y muestra su estado | `8080` (UI web), `7077` (conexión de los trabajos) | `./01_launch.sh` |
-| `spark-worker` | (siempre) | Worker que ejecuta las aplicaciones. Se registra en el master | `8081` (UI web) | `./01_launch.sh` |
+| `spark-master` | (siempre) | Master del cluster Spark standalone. Recibe las aplicaciones y muestra su estado | `8180` (UI web en el host; 8080 dentro del contenedor), `7077` (conexión de los trabajos) | `./01_launch.sh` |
+| `spark-worker` | (siempre) | Worker que ejecuta las aplicaciones. Se registra en el master | `8181` (UI web en el host; 8081 dentro del contenedor) | `./01_launch.sh` |
 | `spark` | `jobs` | Imagen con Spark 4.1.4, Java 21 y el runtime de Iceberg 1.12.0. Se ejecuta bajo demanda, envía cada tarea al master y termina | Ninguno | `./04_cargar_bronze.sh`, `./06_cargar_silver.sh`, `./08_cargar_gold.sh`, `./10_consultas.sh` |
 
 Los servicios `spark-master` y `spark-worker` quedan levantados. El contenedor `spark` es efímero: cada paso lanza uno con `docker compose run`, el trabajo se ejecuta en el worker y el contenedor se elimina al terminar.
 
-La UI del master (http://localhost:8080) muestra en **Running Applications** las aplicaciones en marcha y en **Completed Applications** las terminadas. La del worker está en http://localhost:8081.
+La UI del master (http://localhost:8180) muestra en **Running Applications** las aplicaciones en marcha y en **Completed Applications** las terminadas. La del worker está en http://localhost:8181.
 
 Los ficheros de origen se guardan en `./volumes/raw`. Las tablas Iceberg (datos Parquet y metadatos) se guardan en el bucket `lakehouse` de Garage, en la ruta `s3://lakehouse/warehouse`. Los datos de Garage están en `./volumes/garage`; no hay bases de datos.
 

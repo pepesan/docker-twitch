@@ -19,8 +19,8 @@ step "Destruir restos anteriores" ./20_destroy.sh
 step "Arrancar Garage, Garage UI y Spark" ./01_launch.sh
 step "Solución del ejercicio: nodo, clave, bucket, subida, Spark y resumen" ./08_solucion.sh
 check "Garage UI responde" curl -sf -o /dev/null http://localhost:8090/
-check "Spark master responde" curl -sf -o /dev/null http://localhost:8080/
-check "Spark worker responde" curl -sf -o /dev/null http://localhost:8081/
+check "Spark master responde" curl -sf -o /dev/null http://localhost:8082/
+check "Spark worker responde" curl -sf -o /dev/null http://localhost:8083/
 check "Resumen escrito en el bucket" sh -c './aws.sh s3 ls s3://data-lake/resumen/ventas_por_categoria/ | grep -q _SUCCESS'
 check "Dos categorías en el resumen" sh -c './07_ver_resumen.sh 2>/dev/null | grep -q "Electrónica.*7.*11.*2111.49"'
 step "Destruir el ejemplo" ./20_destroy.sh

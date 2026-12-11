@@ -24,8 +24,8 @@ ficheros/*.csv ──► aws.sh (AWS CLI en Docker) ──► Garage (bucket dat
 |---|---|---|---|
 | `garage` | Almacenamiento S3 (API) y administración | `3900` (API S3) | — |
 | `garage-ui` | Interfaz web de Garage (v0.14.0, MIT) | `127.0.0.1:8090` | http://localhost:8090 |
-| `spark-master` | Master de Spark standalone | `8080` (UI), `7077` | http://localhost:8080 |
-| `spark-worker` | Worker de Spark | `8081` (UI) | http://localhost:8081 |
+| `spark-master` | Master de Spark standalone | `8082` (UI en el host; 8080 dentro del contenedor), `7077` | http://localhost:8082 |
+| `spark-worker` | Worker de Spark | `8083` (UI en el host; 8081 dentro del contenedor) | http://localhost:8083 |
 | `spark` (perfil `jobs`) | Contenedor efímero que envía el job al master | — | — |
 
 `garage` y `garage-ui` están en `127.0.0.1` por defecto: Garage UI no pide contraseña en este laboratorio.
@@ -77,7 +77,7 @@ Las cifras se comprueban contra los CSV de `ficheros/` (10 filas).
 - El job se envía al master `spark://spark-master:7077`, no corre en local. Las credenciales llegan como propiedades `spark.hadoop.fs.s3a.*`, que Spark oculta en su UI.
 - La imagen añade `hadoop-aws` 3.4.2 y el bundle del SDK 2.29.52 (verificados por SHA-1). Son de unos 640 MB, por lo que el primer build tarda.
 - Garage UI es un proyecto de terceros: fijado a `v0.14.0`. No hay login en este laboratorio.
-- **Spark UI y el modo proxy:** `config/spark-defaults.conf` activa `spark.ui.reverseProxy`. Las páginas de workers, aplicaciones y logs se abren a través del master (`http://localhost:8080/proxy/...`). Sin esta opción, los enlaces apuntan a `spark-worker:8081`, que solo resuelve dentro de la red de Compose.
+- **Spark UI y el modo proxy:** `config/spark-defaults.conf` activa `spark.ui.reverseProxy`. Las páginas de workers, aplicaciones y logs se abren a través del master (`http://localhost:8082/proxy/...`). Sin esta opción, los enlaces apuntan a `spark-worker:8081`, que solo resuelve dentro de la red de Compose.
 - **Ejecutores en `KILLED`:** al terminar una aplicación, el master para sus ejecutores. Cada uno queda en «Removed Executors» con estado `KILLED`, y sus logs terminan con `Driver commanded a shutdown` y `RECEIVED SIGNAL TERM`. Es el final normal de un job que ha terminado bien: la aplicación figura como `FINISHED`. Ver la captura `courses/arquitecto-datos-eustat/assets/capturas/M2/M2-047-ej69-spark-ejecutores.png`.
 
 ---

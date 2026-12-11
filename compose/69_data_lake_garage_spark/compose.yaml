@@ -24,7 +24,7 @@ services:
       - ./volumes/garage-ui/config.yaml:/app/config.yaml:ro
       - ./volumes/garage-ui/data:/app/data
 
-  # Spark standalone: siempre levantado. Su UI (8080) muestra las aplicaciones en marcha y terminadas.
+  # Spark standalone: siempre levantado. Su UI (8080 dentro del contenedor, 8082 en el host) muestra las aplicaciones en marcha y terminadas.
   spark-master:
     image: pepesan/lago_spark:4.1.4
     container_name: lago_spark_master

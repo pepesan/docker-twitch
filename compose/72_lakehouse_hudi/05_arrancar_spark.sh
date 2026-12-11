@@ -12,6 +12,6 @@ fi
 docker compose -p lakehouse_hudi up -d spark-master spark-worker
 
 echo "Cluster Spark levantado."
-echo "  UI del master Spark: http://localhost:8080"
-echo "  UI del worker:       http://localhost:8081"
+echo "  UI del master Spark: http://localhost:8180"
+echo "  UI del worker:       http://localhost:8181"
 echo "Siguiente paso: ./06_generar_datos.sh"
