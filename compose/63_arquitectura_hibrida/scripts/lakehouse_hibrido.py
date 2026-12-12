@@ -1,9 +1,8 @@
 """Pipeline del lakehouse híbrido: bronze, silver y gold en Iceberg sobre Garage.
 
-Fuentes:
-  - por lotes: contribuyentes y pagos de ventanilla (CSV en $LANDING_DIR/batch).
-  - streaming (micro-lotes): eventos de pagos web leídos del fichero que
-    vuelca 08_consumir_kafka.sh desde el topic de Kafka.
+Fuentes (landing, ya publicado en Iceberg por publicar_landing.py):
+  - por lotes: lh.landing.contribuyentes y lh.landing.pagos_ventanilla.
+  - streaming (micro-lotes): lh.landing.eventos_web, volcado desde el topic de Kafka.
 
 El catálogo es Nessie (API REST de Iceberg). Las tablas se escriben en el bucket
 del lago de Garage (S3). La capa gold se exporta a CSV para cargar el DW.
@@ -53,16 +52,15 @@ def main():
     for ns in ("bronze", "silver", "gold"):
         spark.sql(f"CREATE NAMESPACE IF NOT EXISTS lh.{ns}")
 
-    paso("2. Bronze por lotes: contribuyentes del padrón y pagos de ventanilla")
-    lote = spark.read.option("header", True)
-    lote.csv(f"{LANDING}/batch/contribuyentes.csv").writeTo("lh.bronze.contribuyentes") \
+    paso("2. Bronze por lotes: contribuyentes del padrón y pagos de ventanilla desde lh.landing")
+    spark.table("lh.landing.contribuyentes").writeTo("lh.bronze.contribuyentes") \
         .using("iceberg").createOrReplace()
-    lote.csv(f"{LANDING}/batch/pagos_ventanilla.csv").writeTo("lh.bronze.pagos_ventanilla") \
+    spark.table("lh.landing.pagos_ventanilla").writeTo("lh.bronze.pagos_ventanilla") \
         .using("iceberg").createOrReplace()
 
-    paso("3. Bronze streaming: eventos web, carga incremental con MERGE por event_id")
+    paso("3. Bronze streaming: eventos web desde lh.landing, carga incremental con MERGE por event_id")
     # Kafka puede traer el mismo evento varias veces: se deduplica la fuente antes del MERGE
-    eventos = spark.read.json(f"{LANDING}/eventos/pagos_web.jsonl").dropDuplicates(["event_id"])
+    eventos = spark.table("lh.landing.eventos_web").dropDuplicates(["event_id"])
     eventos.createOrReplaceTempView("eventos_nuevos")
     ya_existia = existe(spark, "lh.bronze.eventos_web")
     print("Tabla bronze.eventos_web existente antes de cargar:", ya_existia)

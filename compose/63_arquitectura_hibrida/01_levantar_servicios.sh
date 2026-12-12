@@ -13,4 +13,4 @@ docker compose -p hibrida_63 up -d garage-ui kafka-ui
 echo "==> Levantando Nessie (catálogo Iceberg)"
 docker compose -p hibrida_63 up -d nessie
 
-echo "Servicios levantados. Siguiente paso: ./03_preparar_garage.sh"
+echo "Servicios levantados. Siguiente paso: ./02_preparar_garage.sh"

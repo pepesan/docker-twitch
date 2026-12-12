@@ -33,13 +33,13 @@ generar_batch.py ─► CSV             generar_eventos.py ─► Kafka (topic p
 
 | Servicio | Perfil | Función | Puertos publicados | Script de arranque |
 |---|---|---|---|---|
-| `garage` | Predeterminado | Almacenamiento S3 del lago (Garage v2.6.0) | `3920` (API S3) | `./01_launch.sh` |
-| `garage-ui` | Predeterminado | Consola web de Garage (Garage UI v0.14.0) | `127.0.0.1:8091` | `./02_levantar_servicios.sh` |
-| `kafka-ui` | Predeterminado | Consola web de Kafka (Redpanda Console v3.15.0) | `127.0.0.1:8093` | `./02_levantar_servicios.sh` |
-| `nessie` | Predeterminado | Catálogo Iceberg REST (Nessie 0.110.1) | `19120` | `./01_launch.sh` |
-| `kafka` | Predeterminado | Streaming en modo KRaft (Kafka 4.2.0) | `9092` | `./01_launch.sh` |
-| `dw_postgres` | Predeterminado | Data warehouse (PostgreSQL 19.0) | `5443` | `./01_launch.sh` |
-| `spark` | `jobs` | Spark 4.1.4 con Iceberg 1.12.0 y entorno Python (uv); se ejecuta bajo demanda | Ninguno | `./09_lakehouse_hibrido.sh` |
+| `garage` | Predeterminado | Almacenamiento S3 del lago (Garage v2.6.0) | `3920` (API S3) | `./01_levantar_servicios.sh` |
+| `garage-ui` | Predeterminado | Consola web de Garage (Garage UI v0.14.0) | `127.0.0.1:8091` | `./01_levantar_servicios.sh` |
+| `kafka-ui` | Predeterminado | Consola web de Kafka (Redpanda Console v3.15.0) | `127.0.0.1:8093` | `./01_levantar_servicios.sh` |
+| `nessie` | Predeterminado | Catálogo Iceberg REST (Nessie 0.110.1) | `19120` | `./01_levantar_servicios.sh` |
+| `kafka` | Predeterminado | Streaming en modo KRaft (Kafka 4.2.0) | `9092` | `./01_levantar_servicios.sh` |
+| `dw_postgres` | Predeterminado | Data warehouse (PostgreSQL 19.0) | `5443` | `./01_levantar_servicios.sh` |
+| `spark` | `jobs` | Spark 4.1.4 con Iceberg 1.12.0 y entorno Python (uv); se ejecuta bajo demanda | Ninguno | `./07_lakehouse_hibrido.sh` |
 
 ---
 
@@ -48,22 +48,21 @@ generar_batch.py ─► CSV             generar_eventos.py ─► Kafka (topic p
 | Script | Función |
 |---|---|
 | `./00_init.sh` | Crea `volumes/` y genera la configuración de Garage con secretos aleatorios. Es idempotente. |
-| `./01_launch.sh` | Arranque completo en orden: ejecuta los pasos 00 a 11. |
-| `./02_levantar_servicios.sh` | Levanta Garage, Kafka y el DW, y después Nessie. Requiere `./00_init.sh`. |
-| `./03_preparar_garage.sh` | Prepara Garage: layout de un nodo, clave de laboratorio y bucket `lakehouse`. |
-| `./04_esperar_nessie.sh` | Espera a que el catálogo Nessie responda. Falla si no responde en 2 minutos. |
-| `./05_construir_spark.sh` | Construye la imagen de Spark que usan los pasos 06 a 13. |
-| `./06_generar_batch.sh` | Genera las fuentes por lotes (contribuyentes y pagos de ventanilla). |
-| `./07_productor_kafka.sh [inicio] [cantidad]` | Envía eventos web al topic `pagos_web` (por defecto, 200 desde el índice 0). |
-| `./08_consumir_kafka.sh` | Vuelca el topic a `volumes/landing/eventos/pagos_web.jsonl`. |
-| `./09_lakehouse_hibrido.sh` | Pipeline Spark: bronze, silver, gold y exportación a CSV. |
-| `./10_cargar_dw.sh` | Carga completa de gold en el DW dentro de una transacción. |
-| `./11_consultas.sh` | Consultas analíticas sobre el DW. |
-| `./12_simular_eventos_nuevos.sh [inicio]` | Llegan 50 eventos nuevos (por defecto desde el 250): el MERGE añade solo esos y se recalcula todo. |
-| `./13_historial_snapshots.sh` | Instantánea vigente de cada tabla del lago. |
-| `./14_ps.sh` | Estado de los contenedores. |
-| `./15_logs.sh [servicio]` | Logs en vivo. |
-| `./19_e2e.sh [--mantener]` | Validación de extremo a extremo: entorno desde cero, scripts 01 a 14 y comprobaciones de cada capa. Con `--mantener` deja el entorno levantado. |
+| `./01_levantar_servicios.sh` | Levanta Garage, Kafka y el DW, y después Nessie y las consolas web. Requiere `./00_init.sh`. |
+| `./02_preparar_garage.sh` | Prepara Garage: layout de un nodo, clave de laboratorio y bucket `lakehouse`. |
+| `./03_esperar_nessie.sh` | Espera a que el catálogo Nessie responda. Falla si no responde en 2 minutos. |
+| `./18_construir_spark.sh` | Construye la imagen de Spark que usan los pasos 04, 05, 07, 08 y 11. Es opcional. |
+| `./04_generar_batch.sh` | Genera las fuentes por lotes y las publica como `lh.landing.contribuyentes` y `lh.landing.pagos_ventanilla` (Iceberg en Nessie, versionadas). |
+| `./05_productor_kafka.sh [inicio] [cantidad]` | Envía eventos web al topic `pagos_web` (por defecto, 200 desde el índice 0). |
+| `./06_consumir_kafka.sh` | Vuelca el topic a `volumes/landing/eventos/pagos_web.jsonl` y lo publica como `lh.landing.eventos_web`. |
+| `./07_lakehouse_hibrido.sh` | Pipeline Spark: bronze (desde `lh.landing`), silver, gold y exportación a CSV. |
+| `./08_cargar_dw.sh` | Carga completa de gold en el DW dentro de una transacción. |
+| `./09_consultas.sh` | Consultas analíticas sobre el DW. |
+| `./10_simular_eventos_nuevos.sh [inicio]` | Llegan 50 eventos nuevos (por defecto desde el 250): el MERGE añade solo esos y se recalcula todo. |
+| `./11_historial_snapshots.sh` | Instantánea vigente de cada tabla del lago. |
+| `./12_ps.sh` | Estado de los contenedores. |
+| `./13_logs.sh [servicio]` | Logs en vivo. |
+| `./19_e2e.sh [--mantener]` | Validación de extremo a extremo: entorno desde cero, scripts 00 a 12 y comprobaciones de cada capa. Con `--mantener` deja el entorno levantado. |
 | `./20_destroy.sh` | Elimina contenedores, volúmenes y `volumes/` (datos del lago, Kafka y DW). |
 
 ### Ficheros específicos del ejemplo (`scripts/` y `config/`)
@@ -104,14 +103,25 @@ Las credenciales son las predeterminadas del laboratorio. Las credenciales de Ga
 ## Puesta en marcha
 
 ```bash
-./01_launch.sh                    # todo el flujo desde cero
-./11_consultas.sh                 # consultas sobre el DW
-./12_simular_eventos_nuevos.sh    # llegan 50 eventos web nuevos
-./13_historial_snapshots.sh       # instantánea vigente de las tablas
+./00_init.sh                      # configuración y credenciales de laboratorio, una vez
+./18_construir_spark.sh           # opcional: construye la imagen de Spark en local
+./01_levantar_servicios.sh       # servicios (Garage, Kafka, DW, Nessie y consolas)
+./02_preparar_garage.sh          # layout, clave y bucket lakehouse
+./03_esperar_nessie.sh           # espera al catálogo
+./04_generar_batch.sh            # fuentes por lotes
+./05_productor_kafka.sh 0 200     # 200 eventos web al topic pagos_web
+./06_consumir_kafka.sh            # volcado del topic al landing
+./07_lakehouse_hibrido.sh         # bronze, silver y gold en Iceberg
+./08_cargar_dw.sh                 # carga de gold en el DW
+./09_consultas.sh                 # consultas sobre el DW
+./10_simular_eventos_nuevos.sh    # llegan 50 eventos web nuevos
+./11_historial_snapshots.sh       # instantánea vigente de las tablas
 ./20_destroy.sh                   # limpieza completa
 ```
 
-Resultado esperado tras `01_launch.sh`: 200 eventos en bronze, 400 pagos en silver, 210 filas en gold y 400 pagos en el DW (importe total 86.420,00). Tras `12_simular_eventos_nuevos.sh` (50 eventos nuevos, del 250 al 299): 250 eventos en bronze, 450 pagos en silver y 450 pagos en el DW (importe total 98.100,00). Las filas de gold siguen en 210 en esta ejecución.
+Cada paso requiere los anteriores; el orden es el de la lista. `./19_e2e.sh` ejecuta la secuencia completa y comprueba los resultados.
+
+Resultado esperado tras los pasos 00 a 08: 200 eventos en bronze, 400 pagos en silver, 210 filas en gold y 400 pagos en el DW (importe total 86.420,00). Tras `10_simular_eventos_nuevos.sh` (50 eventos nuevos, del 250 al 299): 250 eventos en bronze, 450 pagos en silver y 450 pagos en el DW (importe total 98.100,00). Las filas de gold siguen en 210 en esta ejecución.
 
 ---
 
@@ -132,4 +142,4 @@ Resultado esperado tras `01_launch.sh`: 200 eventos en bronze, 400 pagos en silv
 - **Historial de instantáneas:** con Nessie 0.110.1 el listado `.snapshots` muestra solo la instantánea vigente, aunque cada MERGE sí cambia los datos. No se ha verificado si es el comportamiento esperado de Nessie.
 - **Mensaje `TimeoutException` al volcar Kafka:** es la salida normal del consumidor cuando agota `--timeout-ms`. No indica error.
 - Si otro ejemplo usa los puertos `3920`, `19120`, `9092` o `5443`, cambia el mapeo de `compose.yaml` antes de arrancar.
-- La imagen de Spark es `pepesan/hibrida-spark:4.1.4`. Compose la descarga de Docker Hub si no está en local. Para construirla en local: `./00b_construir_imagen.sh`. Para publicarla: `./00c_subir_imagen.sh`.
+- La imagen de Spark es `pepesan/hibrida-spark:4.1.4`. Compose la descarga de Docker Hub si no está en local. Para construirla en local: `./14_construir_imagen.sh`. Para publicarla: `./15_subir_imagen.sh`.
