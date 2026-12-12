@@ -14,31 +14,31 @@ cd docker/compose/73_datahub_catalogo
 ./05_validar_contratos.sh   # valida los contratos y publica el catálogo en el bucket
 ./06_producto_consumo.sh    # construye el producto de consumo y lo publica en el bucket
 ./08_ingestar_catalogo.sh   # ingesta de PostgreSQL, MySQL y S3 en DataHub
-./08b_ejecutar_etl.sh       # ETL de Airflow (extraer, transformar, cargar) sobre tributos
-./08c_gobernar_catalogo.sh  # dominios, propietarios, descripciones, etiquetas y glosario
-./09_emitir_linaje.sh       # linaje de los productos de dominio hacia el producto de consumo
-./10_consultar_catalogo.sh  # datasets que conoce DataHub
-./11_ver_metadatos.sh liquidaciones   # columnas y tipos de un dataset
-./12_ver_linaje.sh          # de qué depende el producto de consumo
+./09_ejecutar_etl.sh       # ETL de Airflow (extraer, transformar, cargar) sobre tributos
+./10_gobernar_catalogo.sh  # dominios, propietarios, descripciones, etiquetas y glosario
+./11_emitir_linaje.sh       # linaje de los productos de dominio hacia el producto de consumo
+./12_consultar_catalogo.sh  # datasets que conoce DataHub
+./13_ver_metadatos.sh liquidaciones   # columnas y tipos de un dataset
+./14_ver_linaje.sh          # de qué depende el producto de consumo
 ./20_destroy.sh             # elimina contenedores, volúmenes y datos locales
 ```
 
 `19_e2e.sh` ejecuta todo el ciclo desde cero, con las comprobaciones, una segunda ingesta sin duplicados y la destrucción. Con `./19_e2e.sh --mantener` deja el entorno levantado al terminar, para revisarlo a mano; se destruye después con `./20_destroy.sh`.
 
-Las imágenes de la ingesta se construyen con `./00b_construir_imagen.sh` y se publican con `./00c_subir_imagen.sh` (`pepesan/datahub-ingesta:1.9.0.4` en Docker Hub). `08_ingestar_catalogo.sh` usa esa imagen y no la construye.
+Las imágenes de la ingesta se construyen con `./00b_construir_imagen.sh` y se publican con `./00c_subir_imagen.sh` (`pepesan/datahub-ingesta:1.9.0` en Docker Hub). `08_ingestar_catalogo.sh` usa esa imagen y no la construye.
 
 ## Gobernanza y ETL de Airflow
 
 - **Usuarios de laboratorio** (`config/datahub/user.props`): `ana.tributos`, `luis.urbanismo` y `eva.plataforma`, cada uno responsable de su dominio. Sirven para iniciar sesión en DataHub y ver «Your Assets».
 - **Dominios**: `tributos`, `urbanismo` y `plataforma`. Las recetas asignan cada dataset a su dominio y su propietario (`simple_add_domain` y `simple_add_ownership`).
-- **Gobernanza** (`08c_gobernar_catalogo.sh`, `scripts/gobierno.py`): descripciones, etiquetas (`Confidencial`, `Interno`, `Producto de datos`) y términos del glosario «Ayuntamiento» en bases de datos, esquemas, bucket, carpetas y datasets, incluidas las tablas del ETL.
+- **Gobernanza** (`10_gobernar_catalogo.sh`, `scripts/gobierno.py`): descripciones, etiquetas (`Confidencial`, `Interno`, `Producto de datos`) y términos del glosario «Ayuntamiento» en bases de datos, esquemas, bucket, carpetas y datasets, incluidas las tablas del ETL.
 - **ETL de Airflow** (`dags/resumen_liquidaciones.py`, servicio `airflow` en `http://localhost:8095`, usuario `admin`, contraseña `airflow`): lee `tributos.public.liquidaciones`, la transforma en dos tablas intermedias y carga `resumen_liquidaciones`. El plugin oficial de DataHub para Airflow registra el DAG y sus tareas con las tablas de salida. La última tarea, `registrar_linaje`, declara el linaje de tabla a tabla, porque el plugin no emite las tablas de origen.
 
   ```
   liquidaciones --extraer--> liquidaciones_extraccion --transformar--> liquidaciones_por_contribuyente --cargar--> resumen_liquidaciones
   ```
 
-Los scripts `13_ps.sh` y `14_logs.sh` muestran el estado y los logs de los servicios.
+Los scripts `15_ps.sh` y `16_logs.sh` muestran el estado y los logs de los servicios.
 
 ## Arquitectura
 
@@ -64,13 +64,13 @@ linaje (09): dp_expedientes ───┘
 | `garage-ui` | `noooste/garage-ui:v0.14.0` | Interfaz web de Garage | 127.0.0.1:8090 |
 | `adminer` | `adminer:6.3.2` | Navegador de las dos bases de datos | 127.0.0.1:8087 |
 | `plataforma` | `pepesan/data-mesh-plataforma:0.2` | Valida contratos y construye el producto (perfil `jobs`) | — |
-| `datahub-gms` | `acryldata/datahub-gms:v1.9.1` | API de metadatos (GMS) | 8085 |
-| `datahub-frontend-react` | `acryldata/datahub-frontend-react:v1.9.1` | Interfaz web de DataHub | 9002 |
-| `datahub-system-update` | `acryldata/datahub-upgrade:v1.9.1` | Prepara el esquema y los índices al arrancar (job único) | — |
+| `datahub-gms` | `acryldata/datahub-gms:v1.9.0` | API de metadatos (GMS) | 8085 |
+| `datahub-frontend-react` | `acryldata/datahub-frontend-react:v1.9.0` | Interfaz web de DataHub | 9002 |
+| `datahub-system-update` | `acryldata/datahub-upgrade:v1.9.0` | Prepara el esquema y los índices al arrancar (job único) | — |
 | `mysql` | `mysql:8.4.9` | Almacén de metadatos de DataHub | — |
 | `search` | `opensearchproject/opensearch:2.19.3` | Índice de búsqueda | — |
 | `broker` | `confluentinc/cp-kafka:8.2.2` | Bus de eventos (KRaft, sin ZooKeeper) | — |
-| `ingesta` | `pepesan/datahub-ingesta:1.9.0.4` (construida con `Dockerfile.ingesta`, `acryl-datahub 1.9.0.4`) | Ingesta, gobernanza y linaje (perfil `jobs`) | — |
+| `ingesta` | `pepesan/datahub-ingesta:1.9.0` (construida con `Dockerfile.ingesta`, `acryl-datahub 1.9.0`) | Ingesta, gobernanza y linaje (perfil `jobs`) | — |
 | `airflow` | `apache/airflow:3.4.0` (modo standalone) | ETL de tributos y plugin de linaje de DataHub | 127.0.0.1:8095 |
 
 Desde la red de Compose: GMS es `http://datahub-gms:8080`, PostgreSQL es `tributos_postgres:5432`, MySQL es `urbanismo_mysql:3306` y Garage es `http://garage:3900`.
@@ -104,8 +104,8 @@ Solo para este ejemplo, en local.
 
 | Componente | Versión | Fuente |
 |---|---|---|
-| DataHub (GMS, frontend, upgrade) | v1.9.1 | imágenes `acryldata/*:v1.9.1` |
-| CLI de ingesta (`acryl-datahub`) | 1.9.0.4 | PyPI, fijada en `Dockerfile.ingesta` |
+| DataHub (GMS, frontend, upgrade) | v1.9.0 | imágenes `acryldata/*:v1.9.0` |
+| CLI de ingesta (`acryl-datahub`) | 1.9.0 | PyPI, fijada en `Dockerfile.ingesta` |
 | graphql-core | 3.3.2 | PyPI, fijada en `Dockerfile.ingesta` (la usa el SDK de linaje) |
 | MySQL (metadatos de DataHub) | 8.4.9 | `mysql:8.4.9` |
 | MySQL (dominio urbanismo) | 8.4.13 | `mysql:8.4.13` |
@@ -114,7 +114,7 @@ Solo para este ejemplo, en local.
 | PostgreSQL | 19.0 | `postgres:19.0` |
 | Garage | v2.6.0 | `dxflrs/garage:v2.6.0` |
 | Airflow | 3.4.0 | `apache/airflow:3.4.0` |
-| Plugin de DataHub para Airflow | 1.9.0.1 | PyPI, instalado al arrancar `airflow` (`_PIP_ADDITIONAL_REQUIREMENTS`) |
+| Plugin de DataHub para Airflow | 1.9.0 | PyPI, instalado al arrancar `airflow` (`_PIP_ADDITIONAL_REQUIREMENTS`) |
 
 ## Problemas conocidos
 

@@ -6,5 +6,5 @@ cd "$(dirname "$0")"
 set -a
 [ -f volumes/garage/s3.env ] && . volumes/garage/s3.env
 set +a
-docker compose -p datahub_catalogo --env-file volumes/datahub.env --profile jobs run --rm plataforma \
+docker compose -p datahub_catalogo --env-file volumes/datahub.env --profile jobs run --rm --no-deps plataforma \
   python /app/scripts/plataforma_datos.py consumir

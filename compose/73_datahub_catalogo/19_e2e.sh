@@ -34,13 +34,18 @@ fallo() {
 ./05_validar_contratos.sh
 ./06_producto_consumo.sh
 ./08_ingestar_catalogo.sh
-./08b_ejecutar_etl.sh || fallo "el ETL de Airflow no ha terminado correctamente"
-./08c_gobernar_catalogo.sh
-./09_emitir_linaje.sh
+D1=$(curl -s -X POST http://localhost:8085/api/graphql -H 'Content-Type: application/json' \
+  -d '{"query":"{ listDomains(input:{start:0,count:20}) { domains { properties { name } } } }"}')
+for dominio in Tributos Urbanismo "Plataforma de datos"; do
+  echo "$D1" | grep -q "\"$dominio\"" || fallo "falta el dominio $dominio tras ./08_ingestar_catalogo.sh"
+done
+./09_ejecutar_etl.sh || fallo "el ETL de Airflow no ha terminado correctamente"
+./10_gobernar_catalogo.sh
+./11_emitir_linaje.sh
 
 # DataHub indexa de forma asíncrona (Kafka y OpenSearch): la búsqueda puede tardar unos segundos
 for i in $(seq 1 60); do
-  C1=$(./10_consultar_catalogo.sh)
+  C1=$(./12_consultar_catalogo.sh)
   if echo "$C1" | grep -qE "^Datasets en DataHub: [1-9]"; then break; fi
   sleep 5
 done
@@ -51,13 +56,18 @@ echo "$C1" | grep -q "expedientes" || fallo "no aparece la tabla expedientes (My
 echo "$C1" | grep -q "resolucion_por_distrito.csv" || fallo "no aparece el CSV del producto de consumo (S3)"
 echo "$C1" | grep -q "resumen_liquidaciones" || fallo "no aparece la tabla resumen_liquidaciones del ETL de Airflow"
 
-M1=$(./11_ver_metadatos.sh liquidaciones)
+M1=$(./13_ver_metadatos.sh liquidaciones)
 echo "$M1"
 echo "$M1" | grep -q "liquidacion_id" || fallo "el esquema de liquidaciones no tiene columnas"
 
-L1=$(./12_ver_linaje.sh)
+# El linaje se indexa de forma asíncrona (como el catálogo): se reintenta hasta 5 minutos
+for i in $(seq 1 60); do
+  L1=$(./14_ver_linaje.sh)
+  if echo "$L1" | grep -q "resolucion_por_distrito.csv"; then break; fi
+  sleep 5
+done
 echo "$L1"
-echo "$L1" | grep -q "resolucion_por_distrito.csv" || fallo "el linaje no llega al producto de consumo"
+echo "$L1" | grep -q "resolucion_por_distrito.csv" || fallo "el linaje no llega al producto de consumo (5 minutos de espera)"
 
 # Linaje del ETL: cada tabla depende directamente de la anterior (el upstream de un dataset es solo su salto inmediato)
 upstream_de() {
@@ -70,7 +80,7 @@ upstream_de liquidaciones_extraccion | grep -q "tributos.public.liquidaciones," 
 echo "Linaje del ETL: resumen_liquidaciones <- liquidaciones_por_contribuyente <- liquidaciones_extraccion <- liquidaciones"
 
 ./08_ingestar_catalogo.sh || fallo "la segunda ingesta falló"
-C2=$(./10_consultar_catalogo.sh)
+C2=$(./12_consultar_catalogo.sh)
 echo "$C2"
 [ "$(echo "$C1" | grep '^Datasets en DataHub')" = "$(echo "$C2" | grep '^Datasets en DataHub')" ] \
   || fallo "la segunda ingesta cambió el número de datasets (duplicados)"

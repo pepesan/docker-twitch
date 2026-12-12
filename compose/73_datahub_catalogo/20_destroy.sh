@@ -8,7 +8,7 @@ docker compose -p datahub_catalogo --env-file volumes/datahub.env --profile jobs
 
 if [ -d ./volumes ]; then
   docker run --rm --user root --entrypoint sh -v "$PWD/volumes:/datos" mysql:8.4.13 \
-    -c 'rm -rf /datos/tributos /datos/urbanismo /datos/salida /datos/garage /datos/garage-ui /datos/datahub.env'
+    -c 'rm -rf /datos/tributos /datos/urbanismo /datos/salida /datos/garage /datos/garage-ui /datos/airflow /datos/datahub.env'
   rmdir ./volumes 2>/dev/null || true
 fi
 

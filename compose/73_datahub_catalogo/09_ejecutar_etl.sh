@@ -15,8 +15,8 @@ for i in $(seq 1 60); do
     | grep -m1 'manual__' | awk -F'|' '{gsub(/ /, "", $3); print $3}')
   case "$estado" in
     success) echo "ETL completado (extraer, transformar, cargar y registrar_linaje)."
-             echo "Siguiente paso: ./08c_gobernar_catalogo.sh"; exit 0 ;;
-    failed)  echo "El run del ETL ha fallado; revisa ./14_logs.sh" >&2; exit 1 ;;
+             echo "Siguiente paso: ./10_gobernar_catalogo.sh"; exit 0 ;;
+    failed)  echo "El run del ETL ha fallado; revisa ./16_logs.sh" >&2; exit 1 ;;
   esac
   sleep 5
 done

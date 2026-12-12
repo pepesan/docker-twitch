@@ -1,6 +1,6 @@
-# Catálogo DataHub v1.9.1 (metadatos) sobre la malla de datos del ayuntamiento (ejemplo 61): dos dominios
+# Catálogo DataHub v1.9.0 (metadatos) sobre la malla de datos del ayuntamiento (ejemplo 61): dos dominios
 # (PostgreSQL tributos y MySQL urbanismo), almacenamiento S3 en Garage y su plataforma de datos.
-# Derivado del quickstart oficial de DataHub v1.9.1 (docker-compose.quickstart-profile.yml), sin perfiles,
+# Derivado del quickstart oficial de DataHub v1.9.0 (docker-compose.quickstart-profile.yml), sin perfiles,
 # actions ni AI service, con los servicios de metadatos y el frontend.
 # Secretos y versión en volumes/datahub.env (lo genera 00_init.sh); 01_launch.sh lo pasa con --env-file.
 name: datahub_catalogo
@@ -75,6 +75,8 @@ services:
       ES_JAVA_OPTS: -Xms256m -Xmx512m -Dlog4j2.formatMsgNoLookups=true
       OPENSEARCH_JAVA_OPTS: -Xms768m -Xmx1024m -Dlog4j2.formatMsgNoLookups=true
       discovery.type: single-node
+      # Laboratorio: sin control de disco. Con el disco casi lleno, OpenSearch bloquea la creación de índices.
+      cluster.routing.allocation.disk.threshold_enabled: 'false'
     hostname: search
     image: opensearchproject/opensearch:2.19.3
     volumes:
@@ -140,7 +142,7 @@ services:
       ZDU_STAGE_10: 'true'
       ZDU_STAGE_20: 'true'
     hostname: datahub-system-update
-    image: acryldata/datahub-upgrade:v1.9.1
+    image: acryldata/datahub-upgrade:v1.9.0
     depends_on:
       broker:
         condition: service_healthy
@@ -222,7 +224,7 @@ services:
       ZDU_STAGE_20: 'true'
       UI_INGESTION_DEFAULT_CLI_VERSION: ${UI_INGESTION_DEFAULT_CLI_VERSION:-}
     hostname: datahub-gms
-    image: acryldata/datahub-gms:v1.9.1
+    image: acryldata/datahub-gms:v1.9.0
     depends_on:
       datahub-system-update:
         condition: service_completed_successfully
@@ -264,9 +266,9 @@ services:
       LOG_AGGREGATOR_ENDPOINT: ''
       PLAY_HTTP_CONTEXT: /
       THEME_V2_DEFAULT: 'true'
-      DATAHUB_APP_VERSION: v1.9.1
+      DATAHUB_APP_VERSION: v1.9.0
     hostname: datahub-frontend-react
-    image: acryldata/datahub-frontend-react:v1.9.1
+    image: acryldata/datahub-frontend-react:v1.9.0
     volumes:
     - ./config/datahub/user.props:/datahub-frontend/conf/user.props:ro
     depends_on:
@@ -296,12 +298,14 @@ services:
       AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: admin:admin
       AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/config/passwords.json
       AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://localhost:8080/execution/
+      # URL que ve el navegador (puerto publicado en el host). El plugin de DataHub la usa en el enlace "Ver en Airflow".
+      AIRFLOW__API__BASE_URL: http://localhost:8095
       AIRFLOW_CONN_TRIBUTOS_POSTGRES: postgres://tributos:tributos@tributos_postgres:5432/tributos
       AIRFLOW_CONN_DATAHUB_REST_DEFAULT: datahub-rest://datahub-gms:8080
-      _PIP_ADDITIONAL_REQUIREMENTS: "acryl-datahub-airflow-plugin==1.9.0.1 apache-airflow-providers-postgres"
+      _PIP_ADDITIONAL_REQUIREMENTS: "acryl-datahub-airflow-plugin==1.9.0 apache-airflow-providers-postgres"
     volumes:
     - ./dags:/opt/airflow/dags
-    - ./config/airflow/passwords.json:/opt/airflow/config/passwords.json
+    - ./volumes/airflow/passwords.json:/opt/airflow/config/passwords.json
     ports:
     - "127.0.0.1:8095:8080"
 
@@ -417,7 +421,7 @@ services:
   ingesta:
     profiles:
     - jobs
-    image: pepesan/datahub-ingesta:1.9.0.4
+    image: pepesan/datahub-ingesta:1.9.0
     container_name: dc_ingesta
     depends_on:
       tributos_postgres:

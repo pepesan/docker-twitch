@@ -11,6 +11,17 @@ mkdir -p volumes/garage/meta volumes/garage/data volumes/garage-ui/data
 docker run --rm -v "$PWD/volumes/garage:/datos" -v "$PWD/volumes/garage-ui:/ui" alpine:3.21 \
   sh -c 'chmod -R 777 /datos /ui'
 
+# Airflow: contraseña del usuario admin en volumes/ (fuera del repo). El servicio airflow corre como uid 50000 y
+# necesita escribir el fichero, así que se le asigna ese propietario desde un contenedor (sin sudo en el host).
+mkdir -p volumes/airflow
+if [ ! -f volumes/airflow/passwords.json ]; then
+  pass=$(openssl rand -hex 12)
+  printf '{"admin": "%s"}\n' "$pass" > volumes/airflow/passwords.json
+  echo "Contraseña de Airflow generada en volumes/airflow/passwords.json (usuario admin)"
+fi
+docker run --rm -v "$PWD/volumes/airflow:/airflow" alpine:3.21 \
+  sh -c 'chown 50000:0 /airflow/passwords.json && chmod 600 /airflow/passwords.json'
+
 if [ ! -f volumes/garage/garage.toml ]; then
   rpc=$(docker run --rm alpine:3.21 sh -c 'head -c 32 /dev/urandom | od -An -tx1 | tr -d " \n"')
   admin=$(docker run --rm alpine:3.21 sh -c 'head -c 32 /dev/urandom | od -An -tx1 | tr -d " \n"')
@@ -24,12 +35,12 @@ fi
 
 if [ ! -f ./volumes/datahub.env ]; then
   {
-    echo "DATAHUB_VERSION=v1.9.1"
+    echo "DATAHUB_VERSION=v1.9.0"
     echo "DATAHUB_TOKEN_SERVICE_SALT=$(openssl rand -hex 16)"
     echo "DATAHUB_TOKEN_SERVICE_SIGNING_KEY=$(openssl rand -base64 32)"
     echo "DATAHUB_SYSTEM_CLIENT_SECRET=$(openssl rand -hex 16)"
     echo "DATAHUB_SECRET=$(openssl rand -hex 32)"
-    echo "UI_INGESTION_DEFAULT_CLI_VERSION=1.9.0.4"
+    echo "UI_INGESTION_DEFAULT_CLI_VERSION=1.9.0"
   } > ./volumes/datahub.env
   chmod 600 ./volumes/datahub.env
   echo "Secretos de DataHub generados en ./volumes/datahub.env (no van al repo)."
