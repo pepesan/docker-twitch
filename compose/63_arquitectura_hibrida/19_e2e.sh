@@ -67,10 +67,10 @@ PAGOS2=$(dw "SELECT sum(pagos) || '|' || sum(importe_total) FROM dw.fact_recauda
 echo "DW tras los 50 eventos nuevos: 450 pagos, 98100.00 €"
 
 # Consolas web
-for url in http://localhost:8090/ http://localhost:8093/; do
+for url in http://localhost:8091/ http://localhost:8093/; do
   curl -sf -o /dev/null "$url" || fallo "la consola $url no responde"
 done
-echo "Consolas web: Garage UI (8090) y Kafka UI (8093) responden"
+echo "Consolas web: Garage UI (8091) y Kafka UI (8093) responden"
 
 ./14_ps.sh >/dev/null
 

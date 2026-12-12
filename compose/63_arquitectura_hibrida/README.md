@@ -34,7 +34,7 @@ generar_batch.py ─► CSV             generar_eventos.py ─► Kafka (topic p
 | Servicio | Perfil | Función | Puertos publicados | Script de arranque |
 |---|---|---|---|---|
 | `garage` | Predeterminado | Almacenamiento S3 del lago (Garage v2.6.0) | `3920` (API S3) | `./01_launch.sh` |
-| `garage-ui` | Predeterminado | Consola web de Garage (Garage UI v0.14.0) | `127.0.0.1:8090` | `./02_levantar_servicios.sh` |
+| `garage-ui` | Predeterminado | Consola web de Garage (Garage UI v0.14.0) | `127.0.0.1:8091` | `./02_levantar_servicios.sh` |
 | `kafka-ui` | Predeterminado | Consola web de Kafka (Redpanda Console v3.15.0) | `127.0.0.1:8093` | `./02_levantar_servicios.sh` |
 | `nessie` | Predeterminado | Catálogo Iceberg REST (Nessie 0.110.1) | `19120` | `./01_launch.sh` |
 | `kafka` | Predeterminado | Streaming en modo KRaft (Kafka 4.2.0) | `9092` | `./01_launch.sh` |
@@ -88,7 +88,7 @@ generar_batch.py ─► CSV             generar_eventos.py ─► Kafka (topic p
 
 | Uso | Dirección |
 |---|---|
-| Garage UI (consola web) | `http://localhost:8090`, sin login en el laboratorio |
+| Garage UI (consola web) | `http://localhost:8091`, sin login en el laboratorio |
 | Garage (API S3) | `http://localhost:3920`, bucket `lakehouse`, clave en `.env` (`GARAGE_KEY_ID`) |
 | Nessie (catálogo REST) | `http://localhost:19120/iceberg/v1/config?warehouse=lab` |
 | Kafka | `localhost:9092`, topic `pagos_web` |

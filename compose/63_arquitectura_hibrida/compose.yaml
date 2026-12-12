@@ -23,7 +23,7 @@ services:
     depends_on:
       - garage
     ports:
-      - "127.0.0.1:8090:8080"   # http://localhost:8090 (no coincide con el ejemplo 73 si ambos están levantados)
+      - "127.0.0.1:8091:8080"   # http://localhost:8091 (8090 queda para el ejemplo 73)
     volumes:
       - ./volumes/garage-ui/config.yaml:/app/config.yaml:ro
       - ./volumes/garage-ui/data:/app/data
