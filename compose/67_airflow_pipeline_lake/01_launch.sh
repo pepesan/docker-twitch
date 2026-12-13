@@ -18,4 +18,4 @@ echo "==> Activando el DAG ingesta_diaria_lake (programado a diario)"
 docker compose exec -T airflow-scheduler airflow dags unpause ingesta_diaria_lake
 
 echo
-echo "UI de Airflow: http://localhost:8080  (usuario airflow; contraseña: ./04_show_user_password.sh)"
+echo "UI de Airflow: http://localhost:8180  (usuario airflow; contraseña: ./04_show_user_password.sh)"

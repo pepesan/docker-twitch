@@ -18,5 +18,5 @@ echo "==> Activando el DAG ingesta_hibrida_dw (programado a diario)"
 docker compose exec -T airflow-scheduler airflow dags unpause ingesta_hibrida_dw
 
 echo
-echo "UI de Airflow: http://localhost:8080  (usuario airflow; contraseña: ./04_show_user_password.sh)"
-echo "DW PostgreSQL: localhost:5444 (usuario dw, contraseña dw, base dw). Consultas: ./06_consultar_dw.sh"
+echo "UI de Airflow: http://localhost:8180  (usuario airflow; contraseña: ./04_show_user_password.sh)"
+echo "DW PostgreSQL: localhost:5446 (usuario dw, contraseña dw, base dw). Consultas: ./06_consultar_dw.sh"

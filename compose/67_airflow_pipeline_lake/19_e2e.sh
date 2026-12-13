@@ -53,7 +53,7 @@ step "Levantar Airflow" ./01_launch.sh
 
 # Servicios sanos
 check "PostgreSQL de metadatos sano" bash -c '[ "$(docker inspect -f "{{.State.Health.Status}}" lake_airflow_postgres)" = healthy ]'
-check "UI de Airflow responde en localhost:8080" docker run --rm --network 67_airflow_pipeline_lake_default alpine:3.21 wget -q -O /dev/null http://airflow-api-server:8080/
+check "UI de Airflow responde en localhost:8180" docker run --rm --network 67_airflow_pipeline_lake_default alpine:3.21 wget -q -O /dev/null http://airflow-api-server:8080/
 check "DAG ingesta_diaria_lake registrado" bash -c 'docker compose exec -T airflow-scheduler airflow dags list 2>/dev/null | grep -q ingesta_diaria_lake'
 
 # Primera ejecución manual

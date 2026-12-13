@@ -34,9 +34,9 @@ validar ──► lake: raw/fecha=AAAA-MM-DD/ventas.csv
 | Servicio | Función | Puertos publicados |
 |---|---|---|
 | `postgres` | Base de metadatos de Airflow | Ninguno |
-| `dw_postgres` | Almacén (DW): tablas `ventas`, `resumen_distrito` y `control_cargas` | `5444` (usuario `dw`, contraseña `dw`, base `dw`) |
+| `dw_postgres` | Almacén (DW): tablas `ventas`, `resumen_distrito` y `control_cargas` | `5446` (usuario `dw`, contraseña `dw`, base `dw`) |
 | `airflow-init` | Migra la base de metadatos y termina | Ninguno |
-| `airflow-api-server` | API y UI web de Airflow | `8080` |
+| `airflow-api-server` | API y UI web de Airflow | `8180` |
 | `airflow-scheduler` | Ejecuta las tareas; tiene la conexión `dw_postgres` | Ninguno |
 | `airflow-dag-processor` | Lee los DAG de `dags/` | Ninguno |
 | `airflow-triggerer` | Gestiona las esperas asíncronas | Ninguno |
@@ -69,7 +69,7 @@ El esquema del DW está en `config/dw/01_dw_schema.sql` y se aplica la primera v
 
 ```bash
 ./00_init.sh
-./01_launch.sh            # UI en http://localhost:8080
+./01_launch.sh            # UI en http://localhost:8180
 ./04_show_user_password.sh
 ./05_ejecutar_dag.sh      # ejecución manual
 ./06_consultar_dw.sh
@@ -77,7 +77,7 @@ El esquema del DW está en `config/dw/01_dw_schema.sql` y se aplica la primera v
 ./20_destroy.sh
 ```
 
-Para consultar el DW desde el host con un cliente SQL: `localhost:5444`, usuario `dw`, contraseña `dw`.
+Para consultar el DW desde el host con un cliente SQL: `localhost:5446`, usuario `dw`, contraseña `dw`.
 
 ---
 

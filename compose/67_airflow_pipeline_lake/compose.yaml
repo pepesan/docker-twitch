@@ -46,7 +46,7 @@ services:
     <<: *airflow-common
     container_name: lake_airflow_api
     ports:
-      - "8080:8080"   # UI de Airflow
+      - "8180:8080"   # UI de Airflow
     command: api-server
     depends_on:
       postgres:

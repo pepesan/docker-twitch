@@ -27,7 +27,7 @@ si `validar` falla, `cargar_raw` no se ejecuta.
 |---|---|---|
 | `postgres` | Base de metadatos de Airflow (ejecuciones, estados, usuarios) | Ninguno |
 | `airflow-init` | Migra la base de metadatos y termina | Ninguno |
-| `airflow-api-server` | API y UI web de Airflow | `8080` |
+| `airflow-api-server` | API y UI web de Airflow | `8180` |
 | `airflow-scheduler` | Decide cuándo se ejecuta cada tarea | Ninguno |
 | `airflow-dag-processor` | Lee los DAG de `dags/` | Ninguno |
 | `airflow-triggerer` | Gestiona las esperas asíncronas | Ninguno |
@@ -58,7 +58,7 @@ Los datos se guardan en `./volumes/lake` (zona de llegada y lake) y `./volumes/l
 
 ```bash
 ./00_init.sh
-./01_launch.sh          # UI en http://localhost:8080
+./01_launch.sh          # UI en http://localhost:8180
 ./04_show_user_password.sh
 ./05_ejecutar_dag.sh    # ejecución manual
 ./06_ver_lake.sh

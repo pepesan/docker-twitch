@@ -46,7 +46,7 @@ services:
       POSTGRES_PASSWORD: dw
       POSTGRES_DB: dw
     ports:
-      - "5444:5432"   # acceso desde el host para consultar el DW (usuario dw / contraseña dw)
+      - "5446:5432"   # acceso desde el host para consultar el DW (usuario dw / contraseña dw)
     volumes:
       - dw_data:/var/lib/postgresql
       - ./config/dw:/docker-entrypoint-initdb.d:ro
@@ -65,7 +65,7 @@ services:
     <<: *airflow-common
     container_name: hibrido_airflow_api
     ports:
-      - "8080:8080"   # UI de Airflow
+      - "8180:8080"   # UI de Airflow
     command: api-server
     depends_on:
       postgres:
