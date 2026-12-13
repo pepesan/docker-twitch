@@ -10,4 +10,4 @@ if [ ! -w ./models ]; then
   exit 1
 fi
 echo "Modelos en: $(pwd)/models"
-echo "Siguiente paso: ./01_launch.sh"
+echo "Siguiente paso: ./01_arrancar.sh"

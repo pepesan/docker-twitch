@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prueba de extremo a extremo del ejemplo 64, desde cero:
-#   destruye -> arranca (Ollama y Open WebUI) -> comprueba la API y una generación
+#   destruye -> prepara -> arranca (Ollama y Open WebUI) -> descarga el modelo -> comprueba la API y una generación
 #   -> comprueba que Open WebUI ve el modelo -> destruye.
 # Registra todo en evidencias/ (las contraseñas se redactan). Uso: ./19_e2e.sh
 set -uo pipefail
@@ -25,7 +25,9 @@ login_webui() {
 }
 
 step "Destruir entorno previo" ./20_destroy.sh
-step "Arrancar el ejemplo (Ollama, modelo y Open WebUI)" ./01_launch.sh
+step "Preparar el ejemplo (00_init.sh)" ./00_init.sh
+step "Arrancar Ollama y Open WebUI (01_arrancar.sh)" ./01_arrancar.sh
+step "Descargar el modelo si falta (03_modelos.sh)" ./03_modelos.sh
 check "API de Ollama responde en localhost:11434" curl -sf -o /dev/null http://localhost:11434/api/tags
 check "Modelo $MODELO instalado en Ollama" bash -c "curl -sf http://localhost:11434/api/tags | grep -q '\"$MODELO\"'"
 check "Generación con el modelo (05_consultas.sh termina bien)" ./05_consultas.sh

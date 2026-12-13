@@ -1,9 +1,9 @@
 #!/bin/bash
-# Descarga el modelo ANTES de arrancar Open WebUI, usando el servidor Ollama de Docker Compose.
-# 1. Arranca solo el contenedor ollama (runtime_ollama).
+# Descarga el modelo de config/modelo.env en ./models, solo si falta. Usa el servidor Ollama de Docker Compose.
+# 1. Arranca solo el contenedor ollama (runtime_ollama), si no está ya en marcha.
 # 2. Comprueba con ollama list si el modelo ya está en ./models: si está, no lo descarga.
 # 3. Si no está, lo descarga con ollama pull dentro de ese contenedor.
-# Uso: ./00_descargar_modelo.sh [modelo]   (por defecto, MODELO de config/modelo.env)
+# Uso: ./03_modelos.sh [modelo]   (por defecto, MODELO de config/modelo.env)
 set -e
 cd "$(dirname "$0")"
 

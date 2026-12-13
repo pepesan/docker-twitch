@@ -9,8 +9,8 @@ Laboratorio sobre los **runtimes** de IA generativa: el software que carga un mo
 Los modelos se guardan **dentro de este ejemplo**, en `models/` (ignorado por git). Así el ejemplo se ejecuta desde su propio directorio y no depende de discos externos.
 
 - `./00_init.sh` crea `models/` si falta y comprueba que se puede escribir.
-- `./00_descargar_modelo.sh` arranca solo el servicio `ollama` con Docker Compose, comprueba con `ollama list` si el modelo ya está en `models/` y solo lo descarga si falta.
-- `./01_launch.sh` llama primero a `00_descargar_modelo.sh` y después arranca Open WebUI.
+- `./03_modelos.sh` arranca solo el servicio `ollama` con Docker Compose, comprueba con `ollama list` si el modelo ya está en `models/` y solo lo descarga si falta.
+- `./01_arrancar.sh` arranca Ollama y Open WebUI. No descarga el modelo: eso lo hace `./03_modelos.sh`.
 - `./20_destroy.sh` borra los contenedores y el volumen de Open WebUI, pero **no** borra `models/`.
 
 Para borrar los modelos: `rm -rf models/`.
@@ -21,8 +21,8 @@ Para borrar los modelos: `rm -rf models/`.
 
 | Servicio | Función | Puerto publicado | Script de arranque |
 |---|---|---|---|
-| `ollama` | Runtime y API de modelos (imagen `ollama/ollama:0.40.21`) | `11434` | `./01_launch.sh` |
-| `open-webui` | Interfaz de chat (imagen `ghcr.io/open-webui/open-webui:v0.14.0`). Usa Ollama por la red de Compose (`http://ollama:11434`) | `3010` (web) | `./01_launch.sh` |
+| `ollama` | Runtime y API de modelos (imagen `ollama/ollama:0.40.21`) | `11434` | `./01_arrancar.sh` |
+| `open-webui` | Interfaz de chat (imagen `ghcr.io/open-webui/open-webui:v0.14.0`). Usa Ollama por la red de Compose (`http://ollama:11434`) | `3010` (web) | `./01_arrancar.sh` |
 
 ---
 
@@ -31,10 +31,10 @@ Para borrar los modelos: `rm -rf models/`.
 | Script | Función |
 |---|---|
 | `./00_init.sh` | Crea la carpeta `models/` y comprueba que se puede escribir. |
-| `./00_descargar_modelo.sh [modelo]` | Arranca el servidor Ollama y descarga el modelo de `config/modelo.env` solo si falta. |
-| `./01_launch.sh` | Descarga el modelo si falta, arranca Open WebUI y ejecuta una prueba de generación. |
-| `./02_ps.sh` | Estado del contenedor y lista de modelos instalados. |
-| `./03_logs.sh [servicio]` | Logs en vivo. |
+| `./01_arrancar.sh` | Arranca Ollama y Open WebUI. No descarga modelos. |
+| `./02_estado.sh` | Estado del contenedor y lista de modelos instalados. |
+| `./03_modelos.sh [modelo]` | Descarga el modelo de `config/modelo.env` solo si falta. |
+| `./10_logs.sh [servicio]` | Logs en vivo. |
 | `./04_descargar_modelo.sh <modelo>` | Descarga otro modelo a la caché compartida. Ejemplo: `./04_descargar_modelo.sh qwen2.5:0.5b`. |
 | `./05_consultas.sh` | Lista los modelos, genera una respuesta y muestra los tokens por segundo. |
 | `./06_simular_carga.sh` | Tres peticiones seguidas para ver cómo el runtime las atiende. |
