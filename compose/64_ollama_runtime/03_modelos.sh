@@ -1,5 +1,5 @@
 #!/bin/bash
-# Descarga el modelo de config/modelo.env en ./models, solo si falta. Usa el servidor Ollama de Docker Compose.
+# Descarga el modelo de config/modelo.env y el embedding nomic-embed-text en ./models, solo si faltan.
 # 1. Arranca solo el contenedor ollama (runtime_ollama), si no está ya en marcha.
 # 2. Comprueba con ollama list si el modelo ya está en ./models: si está, no lo descarga.
 # 3. Si no está, lo descarga con ollama pull dentro de ese contenedor.
@@ -24,4 +24,11 @@ else
 fi
 
 docker compose exec -T ollama ollama list
+# Embedding para el RAG de Open WebUI (RAG_EMBEDDING_MODEL en compose.yaml): solo si falta.
+if docker compose exec -T ollama ollama list | awk 'NR>1 {print $1}' | grep -q '^nomic-embed-text'; then
+  echo "==> nomic-embed-text ya está descargado; no se vuelve a descargar"
+else
+  docker compose exec -T ollama ollama pull nomic-embed-text
+fi
+
 echo "Modelo listo: $MODELO_A_DESCARGAR"

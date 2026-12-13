@@ -60,7 +60,7 @@ Para borrar los modelos: `rm -rf models/`.
 
 El puerto de Open WebUI es el `3010` y no el `3000`, porque el `3000` lo usaba otro proyecto en la máquina de pruebas.
 
-En el primer arranque, Open WebUI descarga de Hugging Face el modelo de embeddings `all-MiniLM-L6-v2` (unos 90 MB). Necesita salida a internet la primera vez; después queda en su volumen.
+El RAG de Open WebUI usa el embedding `nomic-embed-text` de Ollama (`RAG_EMBEDDING_ENGINE=ollama` en `compose.yaml`). Así el primer arranque no descarga nada de Hugging Face. Open WebUI sí descarga de Hugging Face, al arrancar, un modelo de voz (Whisper `base`, unos 140 MB) y su caché de la interfaz: la primera vez necesita internet y el arranque tarda unos minutos. La caché queda en su volumen.
 
 ---
 

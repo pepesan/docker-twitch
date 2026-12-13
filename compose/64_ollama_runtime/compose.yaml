@@ -34,16 +34,19 @@ services:
       WEBUI_ADMIN_EMAIL: admin@example.com
       WEBUI_ADMIN_PASSWORD: admin-laboratorio
       WEBUI_ADMIN_NAME: Administrador
+      # El RAG de Open WebUI usa el embedding de Ollama (nomic-embed-text, ya en models/).
+      # Así no descarga el modelo de embeddings desde Hugging Face al arrancar.
+      RAG_EMBEDDING_ENGINE: ollama
+      RAG_EMBEDDING_MODEL: nomic-embed-text
     volumes:
       - open_webui_data:/app/backend/data
-    # La primera arrancada descarga el modelo de embeddings desde Hugging Face y tarda varios minutos.
     # Durante start_period los fallos no cuentan, así que up --wait espera a que la app responda.
     healthcheck:
       test: ["CMD-SHELL", "curl --silent --fail http://localhost:8080/health | grep -q '\"status\":true' || exit 1"]
       interval: 10s
       timeout: 10s
       retries: 30
-      start_period: 900s
+      start_period: 180s
 
 volumes:
   open_webui_data:
