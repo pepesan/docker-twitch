@@ -1,7 +1,7 @@
 #!/bin/bash
 # Pide a Ollama el embedding de un texto y muestra su dimensión y sus primeros valores.
 # Requiere el runtime arrancado (./01_arrancar.sh y ./03_modelos.sh) y el modelo nomic-embed-text descargado.
-# Uso: ./08_embedding.sh "texto"
+# Uso: ./04_embedding.sh "texto"
 set -e
 cd "$(dirname "$0")"
 [ -n "$1" ] || { echo "Uso: $0 \"texto\""; exit 1; }
