@@ -1,0 +1,11 @@
+# Proveedor Ollama del ejemplo 76: API compatible con OpenAI en el servicio «ollama» del compose.
+# Sin clave: el servicio es local y solo para el laboratorio.
+providers:
+  ollama:
+    baseUrl: http://ollama:11434/v1
+    api: openai-completions
+    auth: none
+    models:
+      - id: gemma4:e4b
+        name: Gemma 4 E4B (Ollama, CPU)
+        contextWindow: 16384

@@ -1,13 +1,74 @@
 name: lsp_servidores
 
-# Ejemplo de prueba de los servidores LSP de omp. No tiene servicios de larga duración:
-# cada prueba se ejecuta con "docker compose run --rm lsp".
+# Ejemplo de servidores LSP de omp.
+#  - lsp: pruebas de los servidores (02_probar_lsp.sh), con "docker compose run --rm lsp".
+#  - omp-python, omp-ts, omp-java: omp dentro de un contenedor, con el proyecto de cada lenguaje en
+#    ./workspace (copia editable de proyectos/). Se arrancan con ./21_omp.sh python|ts|java.
+#  - ollama: modelo local (CPU) para omp. Perfil «omp». Los modelos están en ../64_ollama_runtime/models.
+
+x-omp: &omp
+  image: pepesan/lsp-servidores:0.2
+  # La imagen base de Python arranca «python3» si no se indica comando. Aquí se arranca omp.
+  command: ["omp"]
+  profiles: [omp]
+  stdin_open: true
+  tty: true
+  depends_on:
+    ollama:
+      condition: service_healthy
+  environment:
+    PI_CODING_AGENT_DIR: /home/lab/omp-agent
+    # Sin esto, omp abre el asistente de inicio de sesión en proveedores (la primera vez). El modelo local ya viene en config.yml.
+    OMP_SKIP_SETUP: "1"
+    JDTLS_DATA: /tmp/jdtls-data
+  volumes:
+    - ./workspace:/app/workspace
+    # Estado de omp (base de datos, sesiones): volumen con nombre, escribible por lab.
+    - omp_state:/home/lab/omp-agent
+    # Configuración: ficheros de solo lectura dentro de ese directorio.
+    - ./omp/agent/config.yml:/home/lab/omp-agent/config.yml:ro
+    - ./omp/agent/models.yml:/home/lab/omp-agent/models.yml:ro
+
 services:
   lsp:
     build: .
-    image: pepesan/lsp-servidores:0.1
+    image: pepesan/lsp-servidores:0.2
     container_name: lsp_servidores
     working_dir: /app
     volumes:
       - ./proyectos:/app/proyectos:ro
       - ./scripts:/app/scripts:ro
+
+  ollama:
+    image: ollama/ollama:0.40.21
+    container_name: lsp_ollama
+    profiles: [omp]
+    environment:
+      # Ventana de contexto por petición. omp envía el system prompt con todas sus herramientas (más de 8192 tokens).
+      OLLAMA_CONTEXT_LENGTH: "16384"
+    volumes:
+      - ../64_ollama_runtime/models:/root/.ollama/models
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 60
+      start_period: 10s
+
+  omp-python:
+    <<: *omp
+    container_name: lsp_omp_python
+    working_dir: /app/workspace/python
+
+  omp-ts:
+    <<: *omp
+    container_name: lsp_omp_ts
+    working_dir: /app/workspace/ts
+
+  omp-java:
+    <<: *omp
+    container_name: lsp_omp_java
+    working_dir: /app/workspace/java
+
+volumes:
+  omp_state:

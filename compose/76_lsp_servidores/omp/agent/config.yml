@@ -1,0 +1,6 @@
+# Configuración de omp para el ejemplo 76. Se monta en /home/lab/omp-agent (PI_CODING_AGENT_DIR).
+# El modelo corre en el servicio ollama del compose (CPU). Ver models.yml.
+modelRoles:
+  default: ollama/gemma4:e4b
+update:
+  auto: false

@@ -1,0 +1,13 @@
+#!/bin/sh
+# Servidor Java para omp: Eclipse JDT LS (jdtls) sobre Temurin 25. omp lo busca en el PATH con el nombre «jdtls».
+# Los datos del espacio de trabajo de jdtls van en JDTLS_DATA (por defecto, un directorio temporal).
+exec java -Declipse.application=org.eclipse.jdt.ls.core.id1 \
+  -Dosgi.bundles.defaultStartLevel=4 \
+  -Declipse.product=org.eclipse.jdt.ls.core.product \
+  -Dosgi.configuration.area=/tmp/jdtls-osgi \
+  -Xmx1G --add-modules=ALL-SYSTEM \
+  --add-opens java.base/java.util=ALL-UNNAMED \
+  --add-opens java.base/java.lang=ALL-UNNAMED \
+  -jar /opt/jdtls/plugins/org.eclipse.equinox.launcher_*.jar \
+  -configuration /opt/jdtls/config_linux \
+  -data "${JDTLS_DATA:-/tmp/jdtls-workspace}" "$@"
