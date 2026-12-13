@@ -1,10 +1,15 @@
 # Agente con herramientas: un modelo local (Ollama, CPU) consulta el DW a través de un servidor MCP
 # de solo lectura. El agente arranca el servidor MCP como proceso hijo por stdio.
+name: agente_mcp
+
 services:
   # Runtime de modelos. Los modelos están en ../64_ollama_runtime/models (ver 00_init.sh).
   ollama:
     image: ollama/ollama:0.40.21
     container_name: agente_ollama
+    environment:
+      # Ventana de contexto por petición. El valor por defecto (4096) no cabe con las herramientas de mcpo en Open WebUI.
+      OLLAMA_CONTEXT_LENGTH: "8192"
     ports:
       - "11436:11434"
     volumes:
@@ -66,3 +71,56 @@ services:
         condition: service_healthy
       dw_postgres:
         condition: service_healthy
+
+  # Pasarela mcpo (MIT): expone el servidor MCP de solo lectura como API OpenAPI para Open WebUI.
+  # Solo es accesible desde la red del ejemplo; la clave MCPO_API_KEY es de laboratorio.
+  mcpo:
+    build:
+      context: .
+      dockerfile: Dockerfile.mcpo
+    image: pepesan/mcpo-dw:0.1
+    container_name: agente_mcpo
+    # Las variables PG_* del servidor del DW están en config/mcpo.json (lectura, solo laboratorio).
+    command: ["--host", "0.0.0.0", "--port", "8000", "--api-key", "${MCPO_API_KEY:-mcpo-laboratorio}", "--config", "/app/config/mcpo.json"]
+    volumes:
+      - ./config/mcpo.json:/app/config/mcpo.json:ro
+      - ./scripts:/app/scripts:ro
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/docs')\" || exit 1"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+    depends_on:
+      dw_postgres:
+        condition: service_healthy
+
+  # Interfaz de chat (Open WebUI v0.14.0) conectada a Ollama. Las herramientas del DW se añaden desde Ajustes > Integraciones.
+  # Cuenta de administrador de laboratorio: admin@example.com / admin-laboratorio.
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:v0.14.0
+    container_name: agente_open_webui
+    restart: unless-stopped
+    depends_on:
+      ollama:
+        condition: service_healthy
+      mcpo:
+        condition: service_healthy
+    ports:
+      - "3011:8080"   # 3010 lo usa el ejemplo 64
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+      WEBUI_ADMIN_EMAIL: admin@example.com
+      WEBUI_ADMIN_PASSWORD: admin-laboratorio
+      WEBUI_ADMIN_NAME: Administrador
+    volumes:
+      - open_webui_data:/app/backend/data
+    # La primera arrancada descarga el modelo de embeddings desde Hugging Face y tarda varios minutos.
+    healthcheck:
+      test: ["CMD-SHELL", "curl --silent --fail http://localhost:8080/health | grep -q '\"status\":true' || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 900s
+
+volumes:
+  open_webui_data:

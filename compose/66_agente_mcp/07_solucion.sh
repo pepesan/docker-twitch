@@ -1,10 +1,11 @@
 #!/bin/bash
 # Solución del ejercicio práctico de la presentación M3 (A7): el agente debe consultar el DW con una herramienta
 # y su respuesta debe coincidir con la consulta SQL de referencia (importe total de la región Norte).
+# Uso: ./07_solucion.sh
 set -e
 cd "$(dirname "$0")"
 PREGUNTA="¿Qué importe total de ventas tuvo la región Norte?"
-SALIDA=$(./04_pregunta.sh "$PREGUNTA")
+SALIDA=$(./05_pregunta.sh "$PREGUNTA")
 echo "$SALIDA"
 
 # 1) El agente ha usado una herramienta MCP (una línea "-> nombre_herramienta {argumentos}")

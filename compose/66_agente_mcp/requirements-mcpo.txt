@@ -1,0 +1,2 @@
+# Pasarela mcpo (MIT). mcpo 0.0.22 exige mcp<2; el servidor del DW usa mcp 2.x, así que van en venvs separados.
+mcpo==0.0.22

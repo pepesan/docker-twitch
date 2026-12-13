@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "dw": {
+      "command": "/opt/dw/bin/python",
+      "args": ["/app/scripts/servidor_mcp_dw.py"],
+      "env": {
+        "PG_HOST": "dw_postgres",
+        "PG_PORT": "5432",
+        "PG_DB": "dw_ventas",
+        "PG_USER": "lectura",
+        "PG_PASSWORD": "lectura"
+      }
+    }
+  }
+}
