@@ -1,0 +1,1 @@
+# Marcador de raíz de Python: sin esto omp no arranca pyright en el proyecto.

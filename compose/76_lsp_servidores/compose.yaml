@@ -1,0 +1,13 @@
+name: lsp_servidores
+
+# Ejemplo de prueba de los servidores LSP de omp. No tiene servicios de larga duración:
+# cada prueba se ejecuta con "docker compose run --rm lsp".
+services:
+  lsp:
+    build: .
+    image: pepesan/lsp-servidores:0.1
+    container_name: lsp_servidores
+    working_dir: /app
+    volumes:
+      - ./proyectos:/app/proyectos:ro
+      - ./scripts:/app/scripts:ro

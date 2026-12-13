@@ -1,0 +1,43 @@
+
+=== Destruir contenedores previos (11:49:44) ===
+ Network lsp_servidores_default Removing 
+ Network lsp_servidores_default Removed 
+Contenedores del ejemplo 76 eliminados. La imagen local se conserva.
+
+=== Comprobar la imagen local (11:49:44) ===
+
+=== Probar pyright, typescript-language-server y jdtls (11:49:44) ===
+ Network lsp_servidores_default Creating 
+ Network lsp_servidores_default Created 
+ Container lsp_servidores-lsp-run-f257c1585e2b Creating 
+ Container lsp_servidores-lsp-run-f257c1585e2b Created 
+
+=== python · pyright (/tmp/lsp-0tcrj992/python)
+    arranque e inicialización: 0.1 s
+[ok] diagnósticos de error: 1 en informe.py; error en línea 4: Type "Literal['texto']" is not assignable to declared type "int"
+[ok] definición de importe_total en informe.py: calculo.py:1 (esperado calculo.py:1)
+[ok] referencias de importe_total en calculo.py: 3 en 2 fichero(s); incluye informe.py: sí
+[ok] hover de importe_total en informe.py: contiene «importe_total»: sí
+
+=== TypeScript · typescript-language-server (/tmp/lsp-rcae15xl/ts)
+    arranque e inicialización: 0.1 s
+[ok] diagnósticos de error: 3 en src/informe.ts; error en línea 4: Type 'string' is not assignable to type 'number'.
+[ok] definición de importeTotal en src/informe.ts: calculo.ts:1 (esperado src/calculo.ts:1)
+[ok] referencias de importeTotal en src/calculo.ts: 3 en 2 fichero(s); incluye src/informe.ts: sí
+[ok] hover de importeTotal en src/informe.ts: contiene «importeTotal»: sí
+
+=== Java · jdtls (/tmp/lsp-05ip6b39/java)
+    arranque e inicialización: 1.5 s
+[ok] diagnósticos de error: 1 en src/main/java/ejemplo/Informe.java; error en línea 6: Type mismatch: cannot convert from int to String
+[ok] definición de importeTotal en src/main/java/ejemplo/Informe.java: Calculo.java:4 (esperado src/main/java/ejemplo/Calculo.java:4)
+[ok] referencias de importeTotal en src/main/java/ejemplo/Calculo.java: 2 en 2 fichero(s); incluye Informe.java: sí
+[ok] hover de importeTotal en src/main/java/ejemplo/Informe.java: contiene «importeTotal»: sí
+
+Resultado: todas las comprobaciones OK
+
+=== Destruir el ejemplo (11:49:53) ===
+ Network lsp_servidores_default Removing 
+ Network lsp_servidores_default Removed 
+Contenedores del ejemplo 76 eliminados. La imagen local se conserva.
+
+E2E 76 OK
