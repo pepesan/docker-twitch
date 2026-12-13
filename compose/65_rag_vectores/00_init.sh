@@ -14,4 +14,4 @@ if [ -z "$(ls -A ./volumes/documentos 2>/dev/null)" ]; then
   cp config/documentos/*.md ./volumes/documentos/
 fi
 echo "Modelos en: $(cd ../64_ollama_runtime/models && pwd)"
-echo "Siguiente paso: ./01_launch.sh"
+echo "Siguiente paso: ./01_arrancar.sh"

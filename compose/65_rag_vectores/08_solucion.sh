@@ -1,6 +1,7 @@
 #!/bin/bash
 # Solución del ejercicio práctico de la presentación M3 (A9): cuántos fragmentos llegan al modelo
 # con TOP_K=1 y con TOP_K=3. Debe devolver 1 fuente con TOP_K=1 y 3 fuentes con TOP_K=3.
+# Requiere ./06_ingesta.sh.
 set -e
 cd "$(dirname "$0")"
 PREGUNTA="¿Cuánto tiempo tengo para devolver un producto?"

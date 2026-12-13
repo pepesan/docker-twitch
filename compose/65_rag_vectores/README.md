@@ -21,7 +21,7 @@ config/documentos/*.md ──► ingesta ──► trozos ──► nomic-embed-
                     tabla fragmentos, <=> coseno                          colección documentos
                                   └──────────────┬────────────────────────────────────┘
                                                  ▼
-                            pregunta ─► búsqueda top-k ─► contexto ─► llama3.2:1b ─► respuesta + fuentes
+                            pregunta ─► búsqueda top-k ─► contexto ─► gemma4:e4b ─► respuesta + fuentes
 ```
 
 Un único runtime (Ollama) sirve los dos modelos: el de embeddings y el de generación. Las bases vectoriales solo guardan y buscan vectores; no generan texto.
@@ -32,10 +32,10 @@ Un único runtime (Ollama) sirve los dos modelos: el de embeddings y el de gener
 
 | Servicio | Perfil | Función | Puertos publicados | Script de arranque |
 |---|---|---|---|---|
-| `ollama` | Predeterminado | Runtime de modelos (embeddings y generación) en CPU | `11435` | `./01_launch.sh` |
-| `pgvector` | Predeterminado | PostgreSQL 19 con la extensión pgvector 0.8.7 | `5439` | `./01_launch.sh` |
-| `qdrant` | Predeterminado | Base vectorial dedicada, v1.20.3 | `6333` | `./01_launch.sh` |
-| `rag` | `jobs` | Ingesta y consultas, se ejecuta bajo demanda y termina | Ninguno | `./04_ingesta.sh`, `./05_consultas.sh` |
+| `ollama` | Predeterminado | Runtime de modelos (embeddings y generación) en CPU | `11435` | `./01_arrancar.sh` |
+| `pgvector` | Predeterminado | PostgreSQL 19 con la extensión pgvector 0.8.7 | `5439` | `./01_arrancar.sh` |
+| `qdrant` | Predeterminado | Base vectorial dedicada, v1.20.3 | `6333` | `./01_arrancar.sh` |
+| `rag` | `jobs` | Generación de sintéticos, ingesta y consultas; se ejecuta bajo demanda y termina | Ninguno | `./05_generar_sinteticos.sh`, `./06_ingesta.sh`, `./07_consultas.sh` |
 
 Los modelos se guardan fuera de `/home`, en la carpeta que indica `MODELS_ROOT` (ver `00_init.sh`), y `volumes/ollama` es un enlace a ella.
 
@@ -45,16 +45,23 @@ Los modelos se guardan fuera de `/home`, en la carpeta que indica `MODELS_ROOT` 
 
 | Script | Función |
 |---|---|
-| `./00_init.sh` | Prepara `volumes/`, enlaza los modelos y copia los documentos de ejemplo. Es idempotente. |
-| `./00b_construir_imagen.sh` | Opcional. Construye en local `pepesan/rag-vectores:0.1` (el cliente RAG). Sin él, Compose usa la imagen de Docker Hub. |
-| `./00c_subir_imagen.sh` | Sube a Docker Hub la imagen local con ese nombre (requiere `docker login`). |
-| `./01_launch.sh` | Arranca Ollama, PostgreSQL y Qdrant, descarga `nomic-embed-text` y `llama3.2:1b` (generación de los sintéticos), hace la ingesta y lanza las preguntas de demostración. |
-| `./02_ps.sh` | Estado de los contenedores. |
-| `./03_logs.sh [servicio]` | Logs en vivo. Sin argumentos muestra todos los servicios. |
-| `./04_ingesta.sh [pgvector\|qdrant\|ambos]` | Genera los documentos sintéticos con el modelo local, trocea los reales (`volumes/documentos`) y los sintéticos (`volumes/sinteticos`), calcula los vectores y los guarda. Solo genera los sintéticos que faltan (los existentes se conservan; `REGENERAR=1` los vuelve a generar todos). Los vectores se recrean en cada ingesta. |
-| `./05_consultas.sh` | Hace las tres preguntas de demostración contra pgvector y contra Qdrant. |
-| `./06_simular_actualizacion.sh` | Cambia la política de devoluciones de 30 a 45 días, reingesta y repite la pregunta para ver cómo cambia la respuesta sin reentrenar nada. |
+| `./00_init.sh` | Prepara `volumes/`, comprueba la carpeta de modelos y copia los documentos de ejemplo. Es idempotente. |
+| `./01_arrancar.sh` | Arranca Ollama, PostgreSQL con pgvector y Qdrant. No descarga modelos ni ingesta nada. |
+| `./02_estado.sh` | Estado de los contenedores y de los modelos instalados. |
+| `./03_modelos.sh` | Descarga `nomic-embed-text` (embeddings) y `gemma4:e4b` (generación) si todavía no están. |
+| `./04_embedding.sh "texto"` | Pide a Ollama el embedding de un texto y muestra su dimensión. |
+| `./05_generar_sinteticos.sh` | Genera con `gemma4:e4b` los documentos sintéticos (`volumes/sinteticos`). Solo genera los que faltan (`REGENERAR=1` los vuelve a generar todos). Tarda varios minutos en CPU. |
+| `./06_ingesta.sh [pgvector\|qdrant\|ambos]` | Trocea los documentos reales y los sintéticos, calcula los vectores y los guarda. Por defecto, en ambos backends. Los vectores se recrean en cada ingesta. |
+| `./07_consultas.sh` | Hace las tres preguntas de demostración contra pgvector y contra Qdrant. |
+| `./08_solucion.sh` | Solución del ejercicio práctico de M3: cuántos fragmentos llegan al modelo con `TOP_K=1` y con `TOP_K=3`. |
+| `./09_simular_actualizacion.sh` | Cambia la política de devoluciones de 30 a 45 días, reingesta y repite la pregunta para ver cómo cambia la respuesta sin reentrenar nada. |
+| `./10_logs.sh [servicio]` | Logs en vivo. Sin argumentos muestra todos los servicios. |
+| `./17_construir_imagen.sh` | Opcional. Construye en local `pepesan/rag-vectores:0.1` (el cliente RAG). Sin él, Compose usa la imagen de Docker Hub. |
+| `./18_subir_imagen.sh` | Sube a Docker Hub la imagen local con ese nombre (requiere `docker login`). |
+| `./19_e2e.sh` | Prueba de extremo a extremo en el mismo orden que los scripts. Guarda el registro en `evidencias/`. |
 | `./20_destroy.sh` | Para y elimina contenedores y bases vectoriales, y borra la copia de documentos y los sintéticos generados. Conserva los modelos. |
+
+Orden de uso: `00` → `01` → `03` → (`02` y `04` cuando se quiera) → `05` → `06` → `07`, `08` y `09` → `20`.
 
 ### Ficheros específicos del ejemplo (`scripts/` y `config/`)
 
@@ -62,7 +69,7 @@ Los modelos se guardan fuera de `/home`, en la carpeta que indica `MODELS_ROOT` 
 |---|---|
 | `scripts/rag.py` | Trocea los documentos, pide los embeddings a Ollama, guarda en pgvector o Qdrant y consulta. Comandos: `ingesta`, `consulta "<pregunta>" [pgvector\|qdrant]` y `demo`. |
 | `config/documentos/*.md` | Documentos reales de ejemplo: devoluciones, envíos, garantías y programa de fidelidad. |
-| `config/actualizacion/politica_devoluciones_v2.md` | Versión nueva de la política de devoluciones (45 días), usada por `06_simular_actualizacion.sh`. |
+| `config/actualizacion/politica_devoluciones_v2.md` | Versión nueva de la política de devoluciones (45 días), usada por `09_simular_actualizacion.sh`. |
 | `config/sinteticos/especificaciones.json` | Tres especificaciones (tema y hechos) de los documentos sintéticos. |
 | `scripts/generar_sinteticos.py` | Pide al modelo local una ficha por especificación, comprueba las cifras y los marcadores frente a los hechos y guarda las que pasan. |
 | `Dockerfile.rag` y `requirements.txt` | Imagen del cliente Python (psycopg 3.3.9). |
@@ -71,7 +78,7 @@ Los modelos se guardan fuera de `/home`, en la carpeta que indica `MODELS_ROOT` 
 
 ## Documentos sintéticos
 
-Los documentos reales de `config/documentos/` son pocos. Para tener un corpus algo mayor sin escribir más a mano, `04_ingesta.sh` genera tres documentos sintéticos con `llama3.2:1b`, uno por cada especificación de `config/sinteticos/especificaciones.json`:
+Los documentos reales de `config/documentos/` son pocos. Para tener un corpus algo mayor sin escribir más a mano, `05_generar_sinteticos.sh` genera documentos sintéticos con `gemma4:e4b`, uno por cada especificación de `config/sinteticos/especificaciones.json`:
 
 - Cada especificación tiene un tema (por ejemplo, «Recogida en tienda») y una lista de hechos con cifras (plazos, importes, puntos).
 - El modelo recibe los hechos en un prompt de ficha de ayuda y redacta el texto.
@@ -109,10 +116,14 @@ Las credenciales son las predeterminadas del laboratorio y están fijas en `comp
 ## Puesta en marcha
 
 ```bash
-./01_launch.sh             # levanta todo, ingesta y preguntas de demostración
-./05_consultas.sh          # las mismas preguntas, cuando se quiera repetir
-./06_simular_actualizacion.sh   # cambio de la política y respuesta nueva
-./20_destroy.sh            # limpieza (conserva los modelos)
+./00_init.sh                 # prepara directorios y documentos
+./01_arrancar.sh             # levanta Ollama, pgvector y Qdrant
+./03_modelos.sh              # descarga los modelos si faltan
+./05_generar_sinteticos.sh   # genera los documentos sintéticos (varios minutos en CPU)
+./06_ingesta.sh              # carga los fragmentos en pgvector y Qdrant
+./07_consultas.sh            # las preguntas de demostración
+./09_simular_actualizacion.sh   # cambio de la política y respuesta nueva
+./20_destroy.sh              # limpieza (conserva los modelos)
 ```
 
 ---
@@ -131,8 +142,9 @@ Las credenciales son las predeterminadas del laboratorio y están fijas en `comp
 ## Problemas conocidos
 
 - Si otro ejemplo usa los puertos `11435`, `5439` o `6333`, cambia el mapeo de `compose.yaml` antes de arrancar.
-- El modelo `llama3.2:1b` es pequeño. Puede parafrasear mal o responder con datos sueltos; por eso la demostración muestra siempre las fuentes.
+- El modelo `gemma4:e4b` es el mismo de los ejemplos 66 y 76. En CPU responde más despacio que un modelo de 1b; la demostración muestra siempre las fuentes.
+- `gemma4:e4b` escribe primero su razonamiento en el campo `thinking`. Si no se desactiva (`"think": false` en las llamadas de `rag.py` y `generar_sinteticos.py`), `response` sale vacío cuando se agota `num_predict`. Con `llama3.2:1b` no pasaba.
 - La primera ejecución descarga `nomic-embed-text`. Se guarda en la carpeta de modelos y no se vuelve a descargar.
 - Si el disco externo de `MODELS_ROOT` no está montado, `00_init.sh` se detiene con un mensaje claro.
-- La generación de sintéticos usa `llama3.2:1b` en CPU y tarda varios minutos. Si una ficha no supera la comprobación de cifras, se reintenta; si ninguno de los intentos la supera, el documento no se guarda y el script lo indica con `[fallo]`.
-- Las respuestas de `05_consultas.sh` pueden citar un documento que no es el más adecuado. Con el corpus sintético, la recuperación se puede desviar hacia un documento con un tema parecido a la pregunta (ver el caso de cosméticos en «Documentos sintéticos»). Las fuentes muestran de dónde sale cada respuesta.
+- La generación de sintéticos usa `gemma4:e4b` en CPU y tarda varios minutos. Si una ficha no supera la comprobación de cifras, se reintenta; si ninguno de los intentos la supera, el documento no se guarda y el script lo indica con `[fallo]`.
+- Las respuestas de `07_consultas.sh` pueden citar un documento que no es el más adecuado. Con el corpus sintético, la recuperación se puede desviar hacia un documento con un tema parecido a la pregunta (ver el caso de cosméticos en «Documentos sintéticos»). Las fuentes muestran de dónde sale cada respuesta.

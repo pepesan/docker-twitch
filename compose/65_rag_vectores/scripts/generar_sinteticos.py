@@ -19,7 +19,7 @@ import re
 import urllib.request
 
 OLLAMA = os.environ.get("OLLAMA_URL", "http://localhost:11435")
-GEN_MODEL = os.environ.get("GEN_MODEL", "llama3.2:1b")
+GEN_MODEL = os.environ.get("GEN_MODEL", "gemma4:e4b")
 SALIDA = os.environ.get("SINTETICOS_DIR", "/app/sinteticos")
 ESPECS = os.environ.get("ESPECS", "/app/config/sinteticos/especificaciones.json")
 REINTENTOS = 4
@@ -27,7 +27,7 @@ REGENERAR = os.environ.get("REGENERAR", "") == "1"
 
 
 def generar(prompt):
-    datos = json.dumps({"model": GEN_MODEL, "prompt": prompt, "stream": False,
+    datos = json.dumps({"model": GEN_MODEL, "prompt": prompt, "stream": False, "think": False,
                         "options": {"temperature": 0.3, "num_predict": 400}}).encode("utf-8")
     req = urllib.request.Request(f"{OLLAMA}/api/generate", data=datos,
                                  headers={"Content-Type": "application/json"})

@@ -9,7 +9,7 @@ echo "==> Antes del cambio:"
 docker compose -p rag_vectores --profile jobs run --rm rag python scripts/rag.py consulta "$PREGUNTA" pgvector
 
 cp config/actualizacion/politica_devoluciones_v2.md ./volumes/documentos/politica_devoluciones.md
-./04_ingesta.sh
+./06_ingesta.sh
 
 echo "==> Después del cambio:"
 docker compose -p rag_vectores --profile jobs run --rm rag python scripts/rag.py consulta "$PREGUNTA" pgvector

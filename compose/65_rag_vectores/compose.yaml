@@ -63,7 +63,7 @@ services:
       PG_USER: rag
       PG_PASSWORD: rag
       EMBED_MODEL: nomic-embed-text
-      GEN_MODEL: llama3.2:1b
+      GEN_MODEL: gemma4:e4b
     volumes:
       - ./scripts:/app/scripts:ro
       - ./volumes/documentos:/app/documentos

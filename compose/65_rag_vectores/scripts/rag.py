@@ -20,7 +20,7 @@ import psycopg
 OLLAMA = os.environ.get("OLLAMA_URL", "http://localhost:11435")
 QDRANT = os.environ.get("QDRANT_URL", "http://localhost:6333")
 EMBED_MODEL = os.environ.get("EMBED_MODEL", "nomic-embed-text")
-GEN_MODEL = os.environ.get("GEN_MODEL", "llama3.2:1b")
+GEN_MODEL = os.environ.get("GEN_MODEL", "gemma4:e4b")
 DOCS_DIR = os.environ.get("DOCS_DIR", "/app/documentos")
 SINTETICOS_DIR = os.environ.get("SINTETICOS_DIR", "/app/sinteticos")
 TOP_K = int(os.environ.get("TOP_K", "3"))
@@ -135,7 +135,7 @@ def consulta(pregunta, backend):
     prompt = ("Usa el contexto para responder en español, en una o dos frases.\n\n"
               f"Contexto:\n{contexto}\n\nPregunta: {pregunta}\nRespuesta breve:")
     gen = http("POST", f"{OLLAMA}/api/generate",
-               {"model": GEN_MODEL, "prompt": prompt, "stream": False,
+               {"model": GEN_MODEL, "prompt": prompt, "stream": False, "think": False,
                 "options": {"temperature": 0, "num_predict": 150}})
 
     print(f"\n[{backend}] {pregunta}")
