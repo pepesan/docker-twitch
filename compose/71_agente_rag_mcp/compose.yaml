@@ -1,0 +1,100 @@
+# Agente con RAG y herramientas MCP de solo lectura, con permisos por documento y auditoría.
+# Puertos del host: 11437 (Ollama), 5445 (DW), 5446 (pgvector). Ver README.md.
+name: agente_rag_mcp
+
+services:
+  # Runtime de modelos (CPU). Los modelos están en ../64_ollama_runtime/models (compartidos con 64, 65 y 66).
+  ollama:
+    image: ollama/ollama:0.40.21
+    container_name: agente_rag_ollama
+    environment:
+      # Ventana de contexto por petición: el system prompt, el esquema y las herramientas no caben en 4096.
+      OLLAMA_CONTEXT_LENGTH: "16384"
+    ports:
+      - "11437:11434"
+    volumes:
+      - ../64_ollama_runtime/models:/root/.ollama/models
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 60
+      start_period: 10s
+
+  # Data warehouse de ventas. El agente entra con el rol lectura (solo SELECT).
+  dw_postgres:
+    image: postgres:19.0
+    container_name: agente_rag_dw
+    ports:
+      - "5445:5432"
+    environment:
+      POSTGRES_DB: dw_ventas
+      POSTGRES_USER: dw
+      POSTGRES_PASSWORD: dw
+    volumes:
+      - ./volumes/dw:/var/lib/postgresql
+      - ./config/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dw -d dw_ventas"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # Base de documentos con permisos: pgvector. El agente solo lee la vista chunks_publicos.
+  docs_pgvector:
+    image: pgvector/pgvector:0.8.7-pg19-trixie
+    container_name: agente_rag_pgvector
+    ports:
+      - "5446:5432"
+    environment:
+      POSTGRES_DB: docs
+      POSTGRES_USER: rag
+      POSTGRES_PASSWORD: rag
+    volumes:
+      - ./volumes/pgvector:/var/lib/postgresql
+      - ./config/pgvector:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rag -d docs"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # Cliente: ingesta, agente y servidor MCP (stdio). No es un servicio permanente.
+  agente:
+    profiles: ["jobs"]
+    build:
+      context: .
+      dockerfile: Dockerfile.agente
+    image: pepesan/agente-rag-mcp:0.1
+    container_name: agente_rag_cliente
+    depends_on:
+      ollama:
+        condition: service_healthy
+      dw_postgres:
+        condition: service_healthy
+      docs_pgvector:
+        condition: service_healthy
+    volumes:
+      - ./config/documentos:/app/documentos:ro
+    environment:
+      OLLAMA_URL: http://ollama:11434
+      MODELO: gemma4:e4b
+      EMBED_MODEL: nomic-embed-text
+      DOCS_DIR: /app/documentos
+      DW_HOST: dw_postgres
+      DW_PORT: "5432"
+      DW_DB: dw_ventas
+      DW_USER: lectura
+      DW_PASSWORD: lectura
+      DOCS_HOST: docs_pgvector
+      DOCS_PORT: "5432"
+      DOCS_DB: docs
+      # Rol del agente: solo SELECT sobre chunks_publicos
+      DOCS_USER: agente_docs
+      DOCS_PASSWORD: agente_docs
+      # Rol de auditoría: solo INSERT sobre auditoria
+      AUDIT_USER: auditor
+      AUDIT_PASSWORD: auditor
+      # Rol de ingesta: propietario de las tablas (lo usa ingesta.py, no el agente)
+      RAG_USER: rag
+      RAG_PASSWORD: rag

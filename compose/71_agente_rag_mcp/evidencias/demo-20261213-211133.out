@@ -1,0 +1,30 @@
+ Container agente_rag_dw Running 
+ Container agente_rag_pgvector Running 
+ Container agente_rag_ollama Running 
+ Container agente_rag_dw Waiting 
+ Container agente_rag_pgvector Waiting 
+ Container agente_rag_ollama Waiting 
+ Container agente_rag_ollama Healthy 
+ Container agente_rag_dw Healthy 
+ Container agente_rag_pgvector Healthy 
+ Container agente_rag_mcp-agente-run-8fafadc41f8b Creating 
+ Container agente_rag_mcp-agente-run-8fafadc41f8b Created 
+Modelo: gemma4:e4b. Herramientas MCP: listar_tablas, consultar, buscar_documentos
+Esquema del DW obtenido con listar_tablas: {"v_ventas_canal": ["canal (text)", "pedidos (bigint)", "importe_total (numeric)"], "v_ventas_region": ["region (text)", "pedidos (bigint)", "importe_total (numeric)"]}
+
+Pregunta: ¿Cuánto tiempo tengo para devolver un producto?
+  -> buscar_documentos {"pregunta": "tiempo para devolver un producto"}
+  <- [{"documento": "politica_devoluciones.md", "fragmento": 1, "texto": "Los clientes pueden devolver cualquier producto en un plazo de 30 días desde la fecha de en...
+Respuesta: Tienes un plazo de **30 días** desde la fecha de entrega para devolver cualquier producto, siempre y cuando esté sin usar y en su embalaje original.
+
+Si el producto está dañado durante el transporte, puedes devolverlo sin plazo, siempre y cuando informes de ello en las 48 horas siguientes a la entrega.
+
+Pregunta: ¿Cuál fue el importe total de ventas en la región Norte?
+  -> consultar {"sql": "SELECT SUM(importe_total) FROM v_ventas_region WHERE region = 'Norte'"}
+  <- {"columnas": ["sum"], "filas": [["188055.00"]], "truncado": false}
+Respuesta: El importe total de ventas en la región Norte fue de 188,055.00.
+
+Pregunta: ¿Cuál es el margen comercial objetivo de la región Norte?
+  -> buscar_documentos {"pregunta": "margen comercial objetivo región Norte"}
+  <- [{"documento": "envios_y_plazos.md", "fragmento": 1, "texto": "Los pedidos de la web se entregan en un plazo de 24 a 72 horas laborables en la península, según ...
+Respuesta: No he podido encontrar información sobre el margen comercial objetivo de la región Norte en los documentos disponibles.
