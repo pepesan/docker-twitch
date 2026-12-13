@@ -1,3 +1,6 @@
+# Nombre del proyecto fijo: los scripts y `docker compose ps` no necesitan -p.
+name: runtime_ollama
+
 services:
   # Runtime local de modelos de lenguaje. Los modelos se guardan en ./models (dentro de este ejemplo),
   # montado en la ruta donde Ollama los busca dentro del contenedor (ver 00_init.sh).

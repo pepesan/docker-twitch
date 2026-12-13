@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 ./00_init.sh
 ./00_descargar_modelo.sh
 
-docker compose -p runtime_ollama up -d --wait ollama open-webui
+docker compose up -d --wait ollama open-webui
 
 ./05_consultas.sh
 

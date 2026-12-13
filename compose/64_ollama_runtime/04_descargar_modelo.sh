@@ -3,4 +3,4 @@
 set -e
 cd "$(dirname "$0")"
 [ -n "$1" ] || { echo "Uso: $0 <modelo:etiqueta>"; exit 1; }
-docker compose -p runtime_ollama exec -T ollama ollama pull "$1"
+docker compose exec -T ollama ollama pull "$1"

@@ -4,5 +4,5 @@
 set -e
 cd "$(dirname "$0")"
 
-docker compose -p runtime_ollama down -v --remove-orphans
+docker compose down -v --remove-orphans
 echo "Runtime destruido. Los modelos de ./models se conservan (para borrarlos: rm -rf ./models)."
