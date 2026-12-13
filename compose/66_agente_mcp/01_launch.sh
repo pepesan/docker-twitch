@@ -26,6 +26,6 @@ docker compose -p agente_mcp --profile jobs build agente
 
 echo
 echo "Ollama: http://localhost:11436   DW: localhost:5444 (dw_ventas)"
-echo "Adminer: http://localhost:8082   (sistema PostgreSQL, servidor dw_postgres, usuario dw, contraseña dw)"
+echo "Adminer: http://localhost:8182   (sistema PostgreSQL, servidor dw_postgres, usuario dw, contraseña dw)"
 echo "Llamadas MCP sin modelo: ./08_mcp_directo.sh"
 echo "Preguntas: ./04_pregunta.sh \"¿...?\""
