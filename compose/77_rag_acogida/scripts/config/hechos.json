@@ -1,0 +1,93 @@
+{
+  "descripcion": "Preguntas de evaluación del Manual de Acogida. Un hecho acierta si la respuesta contiene todas las claves como palabra completa.",
+  "hechos": [
+    {
+      "pregunta": "¿Cuántas horas al año tiene la jornada de trabajo?",
+      "claves": [
+        "1.592"
+      ]
+    },
+    {
+      "pregunta": "¿Cuántos meses de vacaciones corresponden por cada año completo de servicio?",
+      "claves": [
+        "un mes"
+      ]
+    },
+    {
+      "pregunta": "¿Cuánto se compensa una hora trabajada en exceso en día laborable?",
+      "claves": [
+        "1,5"
+      ]
+    },
+    {
+      "pregunta": "¿Cuánto se compensa una hora extra en el período nocturno?",
+      "claves": [
+        "2 horas"
+      ]
+    },
+    {
+      "pregunta": "¿Dónde se encuentra el comedor?",
+      "claves": [
+        "planta baja",
+        "lakua"
+      ]
+    },
+    {
+      "pregunta": "¿En qué meses se abre el plazo de matriculación de los cursos de euskera?",
+      "claves": [
+        "mayo",
+        "noviembre"
+      ]
+    },
+    {
+      "pregunta": "¿En qué meses comienzan los cursos de euskera?",
+      "claves": [
+        "octubre",
+        "febrero"
+      ]
+    },
+    {
+      "pregunta": "¿Cuántas horas al día pueden durar los cursos de euskera?",
+      "claves": [
+        "5",
+        "3",
+        "2"
+      ]
+    },
+    {
+      "pregunta": "¿Qué días de diciembre no son laborables además de los fines de semana?",
+      "claves": [
+        "24",
+        "31"
+      ]
+    },
+    {
+      "pregunta": "¿Qué jornada hay los viernes en la jornada partida?",
+      "claves": [
+        "viernes",
+        "mañana"
+      ]
+    },
+    {
+      "pregunta": "¿Qué seguros de atención social se mencionan?",
+      "claves": [
+        "accidente"
+      ]
+    },
+    {
+      "pregunta": "¿En qué meses se disfrutan generalmente las vacaciones?",
+      "claves": [
+        "junio",
+        "septiembre"
+      ]
+    }
+  ],
+  "fuera_del_manual": [
+    "¿Cuál es el precio del aparcamiento de la sede de Madrid?",
+    "¿Qué tiempo hará mañana en Bilbao?",
+    "¿Quién es el presidente del Gobierno de España?",
+    "¿Cuál es el horario de la cafetería del Ayuntamiento de Burgos?"
+  ],
+  "rechazo_regex": "\\b(no (?:aparece|lo s[eé]|tengo|hay|encuentro|puedo|figura|se menciona|tengo esa)|desconozco|no se (?:menciona|indica)|no tengo)\\b",
+  "rechazo_literal": "no aparece"
+}

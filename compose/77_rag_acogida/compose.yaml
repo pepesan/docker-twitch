@@ -1,0 +1,19 @@
+# Nombre del proyecto fijo: los scripts y `docker compose ps` no necesitan -p.
+name: acogida_rag
+
+services:
+  # Runtime de modelos del ejemplo. Los modelos se guardan en ./models (montado en la ruta de Ollama).
+  # Puerto 11438 para no chocar con el ejemplo 64 (11434).
+  ollama:
+    image: ollama/ollama:0.40.21
+    container_name: acogida_ollama
+    ports:
+      - 11438:11434
+    volumes:
+      - ./models:/root/.ollama/models
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 60
+      start_period: 10s

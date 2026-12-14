@@ -1,0 +1,30 @@
+{
+  "descripcion": "Parámetros de la configuración elegida (troceado por epígrafe, búsqueda densa, prompt con cita).",
+  "texto": "../volumes/manual/plain.txt",
+  "troceado": {
+    "tipo": "epigrafe",
+    "largo_caracteres": 400,
+    "paso_caracteres": 200,
+    "fundir_epigrafes_menores_que": 150
+  },
+  "embeddings": {
+    "modelo": "nomic-embed-text",
+    "url": "http://localhost:11434"
+  },
+  "busqueda": {
+    "tipo": "densa",
+    "k": 3
+  },
+  "generador": {
+    "modelo": "acogida-gemma4",
+    "url": "http://localhost:11438",
+    "temperature": 0,
+    "num_predict": 200,
+    "think": false
+  },
+  "prompt": "prompt_cita.txt",
+  "marcador_contexto": "{ctx}",
+  "marcador_pregunta": "{q}",
+  "separador_fragmentos": "\n---\n",
+  "respuesta_etiqueta": "RESPUESTA:"
+}

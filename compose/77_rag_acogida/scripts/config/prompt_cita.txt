@@ -1,0 +1,8 @@
+Responde en español usando SOLO el texto siguiente. Escribe exactamente dos líneas:
+CITA: la frase literal del texto que contiene la respuesta, o 'ninguna'
+RESPUESTA: la respuesta en una frase. Si el texto no contiene la respuesta EXACTA (misma cifra, mismo horario, mismo dato que pregunta el usuario), escribe en RESPUESTA exactamente: 'No aparece en el manual'. No inventes cifras, horarios ni nombres.
+
+TEXTO:
+{ctx}
+
+PREGUNTA: {q}

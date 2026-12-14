@@ -1,0 +1,15 @@
+{
+  "descripcion": "Modelo local creado desde gemma4:e4b con 02_crear_modelo.sh. No se publica.",
+  "nombre": "acogida-gemma4",
+  "base": "gemma4:e4b",
+  "contenedor": "acogida_ollama",
+  "system": "Responde en español usando SOLO el texto que se te da. Escribe dos líneas: CITA con la frase literal del texto que contiene la respuesta, y RESPUESTA con la respuesta en una frase. Si el texto no contiene la respuesta exacta, escribe en RESPUESTA: No aparece en el manual. No inventes cifras, horarios ni nombres.",
+  "parametros": {
+    "temperature": 0,
+    "num_predict": 200
+  },
+  "licencia": {
+    "aviso": "Modelo derivado de Gemma 4 E4B (Google, Apache License 2.0). Solo se han cambiado el prompt de sistema y los parámetros de generación del Modelfile; los pesos no se han modificado.",
+    "texto_url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+  }
+}

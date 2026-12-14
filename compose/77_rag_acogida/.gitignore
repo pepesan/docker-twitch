@@ -1,0 +1,13 @@
+# Manual de Acogida: se descarga de la fuente oficial en 00_init.sh; no se versiona
+volumes/manual/manual.pdf
+volumes/manual/plain.txt
+
+# Derivados generados por los scripts
+volumes/Modelfile
+volumes/LICENSE-2.0.txt
+
+# Modelos descargados por Ollama
+models/
+
+# Salidas de las pruebas (registros locales, no se versionan)
+evidencias/
